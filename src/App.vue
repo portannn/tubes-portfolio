@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watchEffect } from 'vue'
 import AuroraBackground from './components/AuroraBackground.vue'
+import BgmPlayer from './components/BgmPlayer.vue'
 import CharacterPortfolio from './components/CharacterPortfolio.vue'
 import CharacterSelect from './components/CharacterSelect.vue'
 import DetailPage from './components/DetailPage.vue'
@@ -180,6 +181,10 @@ function backToSelect() {
         />
       </Transition>
     </main>
+
+    <Transition name="p5-bg">
+      <BgmPlayer v-if="viewMode === 'welcome' || viewMode === 'select'" />
+    </Transition>
   </div>
 </template>
 

@@ -147,7 +147,7 @@ defineExpose({
           <span class="num" aria-hidden="true">{{ character.code }}</span>
 
           <span class="icon" aria-hidden="true">
-            <span class="icon-inner"><CharacterAvatar :character="character" size="md" /></span>
+            <span class="icon-inner"><CharacterAvatar :character="character" size="md" prefer-teaser /></span>
           </span>
 
           <span class="front-text" aria-hidden="true">
