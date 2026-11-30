@@ -1,6 +1,8 @@
 <script setup>
+import { onBeforeUnmount, onMounted, reactive } from 'vue'
 import CharacterAvatar from '../CharacterAvatar.vue'
 import { useRevealGrid } from '../../composables/useRevealGrid'
+import { buildSilhouette } from '../../utils/silhouette'
 
 /**
  * Welcome-screen layout "shards": four irregular glass-shard panels (top-left, top-right, bottom,
@@ -10,18 +12,22 @@ import { useRevealGrid } from '../../composables/useRevealGrid'
  *
  * All geometry is in percent of the zone, so the composition scales with the viewport.
  */
-defineProps({
+const props = defineProps({
   characters: { type: Array, required: true },
 })
 
+const DEFAULT_FOCUS = [50, 18]
+
 // Interactive shards. box = position/size in % of the zone, poly = clip polygon in % of the box,
 // r = resting tilt (deg), es = emblem scale (fallback image), flip = silhouette facing,
+// focus = [x, y] object-position in % of the photo inside the shard (which part of the picture
+// stays in view when a square photo is cropped into a tall shard), default [50, 18],
 // from = where the shard flies in from (px).
 const SHARDS = [
   { x: 0, y: 12, w: 46, h: 32, poly: '0 16%, 60% 0, 100% 36%, 74% 100%, 5% 86%', r: -3, es: 1.5, flip: 1, sil: 68, from: [-90, -60] },
   { x: 43, y: 9, w: 38, h: 42, poly: '22% 0, 100% 13%, 87% 69%, 51% 100%, 0 45%', r: 2.5, es: 1.45, flip: -1, sil: 74, from: [70, -90] },
   { x: 16, y: 55, w: 44, h: 39, poly: '0 36%, 55% 0, 100% 42%, 81% 100%, 13% 83%', r: -2, es: 1.5, flip: 1, sil: 64, from: [-20, 100] },
-  { x: 64, y: 24, w: 36, h: 64, poly: '32% 0, 100% 10%, 100% 100%, 20% 92%, 0 30%', r: 3, es: 1.85, flip: -1, sil: 104, from: [100, 10] },
+  { x: 64, y: 24, w: 36, h: 64, poly: '32% 0, 100% 10%, 100% 100%, 20% 92%, 0 30%', r: 3, es: 1.85, flip: -1, sil: 104, focus: [36, 22], from: [100, 10] },
 ]
 
 // Decorative fragments between the shards (not interactive).
@@ -53,6 +59,9 @@ function shardStyle(i) {
     '--es': s.es,
     '--flip': s.flip,
     '--sil': `${s.sil}cqw`,
+    '--fx': `${(s.focus ?? DEFAULT_FOCUS)[0]}%`,
+    '--fy': `${(s.focus ?? DEFAULT_FOCUS)[1]}%`,
+    '--focus': `${(s.focus ?? DEFAULT_FOCUS)[0]}% ${(s.focus ?? DEFAULT_FOCUS)[1]}%`,
     '--ix': `${s.from[0]}px`,
     '--iy': `${s.from[1]}px`,
   }
@@ -72,6 +81,28 @@ function fragStyle(f, k) {
 
 const { openIndex, photoFailed, hasPhoto, onTileEnter, onTileLeave, onTileFocus, onTileBlur, onTileClick } =
   useRevealGrid()
+
+// ---- silhouettes taken from the real pictures ---------------------------------------
+// A character with a photo gets a silhouette with the shape of that photo's figure. Without a
+// photo, or when the figure cannot be separated from the background, the generic bust is used.
+const silhouettes = reactive({})
+
+function silStyle(sil) {
+  return { '--ar': sil.ar, '--hx': `${sil.hx}%`, '--hy': `${sil.hy}%` }
+}
+
+onMounted(() => {
+  for (const character of props.characters) {
+    if (!character.avatarUrl) continue
+    buildSilhouette(character.avatarUrl).then((sil) => {
+      if (sil) silhouettes[character.id] = sil
+    })
+  }
+})
+
+onBeforeUnmount(() => {
+  for (const sil of Object.values(silhouettes)) URL.revokeObjectURL(sil.src)
+})
 </script>
 
 <template>
@@ -99,7 +130,13 @@ const { openIndex, photoFailed, hasPhoto, onTileEnter, onTileLeave, onTileFocus,
           <!-- idle: silhouette + question mark -->
           <span class="mystery" aria-hidden="true">
             <span class="halftone"></span>
-            <span class="sil-wrap">
+            <!-- the figure of the real picture, placed exactly like the photo is when it is revealed -->
+            <span v-if="silhouettes[character.id]" class="sil-fit" :style="silStyle(silhouettes[character.id])">
+              <img class="sil-img" :src="silhouettes[character.id].src" alt="" draggable="false" />
+              <span class="q">?</span>
+            </span>
+
+            <span v-else class="sil-wrap">
               <!-- contour first, ink fill on top: only the outer outline is drawn -->
               <svg class="sil" viewBox="0 0 120 140" focusable="false">
                 <g class="sil-edge">
@@ -268,6 +305,31 @@ const { openIndex, photoFailed, hasPhoto, onTileEnter, onTileLeave, onTileFocus,
   mask-image: linear-gradient(to top, #000 6%, transparent 92%);
 }
 
+/* Same geometry as object-fit: cover + object-position (--fx / --fy) on the revealed photo:
+   the box has the picture's aspect ratio, covers the shard, and the --fx/--fy point of the box
+   is pinned to the --fx/--fy point of the shard. (cqw / cqh = size of .s-body, the container.) */
+.sil-fit {
+  position: absolute;
+  left: var(--fx, 50%);
+  top: var(--fy, 18%);
+  width: max(100cqw, calc(100cqh * var(--ar, 1)));
+  height: max(100cqh, calc(100cqw / var(--ar, 1)));
+  translate: calc(var(--fx, 50%) * -1) calc(var(--fy, 18%) * -1);
+}
+
+.sil-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+/* the "?" sits over the head of the figure (position measured from the picture) */
+.sil-fit .q {
+  left: var(--hx, 50%);
+  top: var(--hy, 30%);
+}
+
 .sil-wrap {
   position: absolute;
   left: 50%;
@@ -332,7 +394,7 @@ const { openIndex, photoFailed, hasPhoto, onTileEnter, onTileLeave, onTileFocus,
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 18%;
+  object-position: var(--focus, 50% 18%);
   user-select: none;
 }
 

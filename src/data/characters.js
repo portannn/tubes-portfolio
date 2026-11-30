@@ -680,7 +680,7 @@ export const CHARACTERS = [
     accentHex: '#c084fc',
     secondaryHex: '#db2777',
     accentRgb: '192, 132, 252',
-    avatarUrl: null,
+    avatarUrl: '/team/placeholder-joker.png',
     stats: [
       { label: 'UI/UX', value: 96 },
       { label: 'Frontend', value: 88 },
