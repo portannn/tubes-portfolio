@@ -76,15 +76,9 @@ onUnmounted(() => {
 
       <p class="slab">developers save <em>THE WORLD.</em></p>
 
-      <p class="welcome-description">
-        Passionate web developers focused on crafting beautiful, interactive, and highly
-        performant digital experiences. We bring ideas to life through modern technologies,
-        elegant design, and seamless user interfaces.
-      </p>
 
       <div class="enter-action">
         <button type="button" class="start-btn" @click="handleEnter">
-          <span class="start-label">PRESS START</span>
           <span class="key" aria-hidden="true">ENTER</span>
         </button>
       </div>

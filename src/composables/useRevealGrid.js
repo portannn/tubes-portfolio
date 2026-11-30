@@ -1,4 +1,5 @@
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { playSfx } from './useSfx'
 
 /**
  * Open/close state for the welcome screen's mystery grids (columns and shards share it).
@@ -8,6 +9,11 @@ export function useRevealGrid(onEnter) {
   const openIndex = ref(-1)
   const photoFailed = ref({})
   const silhouetteFailed = ref({})
+
+  // one sound for every way a cell opens: hover, keyboard focus or first tap
+  watch(openIndex, (i) => {
+    if (i >= 0) playSfx('reveal')
+  })
 
   function photoUrl(character) {
     return character.teaserAvatarUrl || character.avatarUrl || ''

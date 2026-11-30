@@ -1,13 +1,15 @@
 <script setup>
-import { computed, reactive, ref, watchEffect } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watchEffect } from 'vue'
 import AuroraBackground from './components/AuroraBackground.vue'
 import BgmPlayer from './components/BgmPlayer.vue'
 import CharacterPortfolio from './components/CharacterPortfolio.vue'
 import CharacterSelect from './components/CharacterSelect.vue'
 import DetailPage from './components/DetailPage.vue'
 import P5Background from './components/P5Background.vue'
+import SfxToggle from './components/SfxToggle.vue'
 import TopNavbar from './components/TopNavbar.vue'
 import WelcomeScreen from './components/WelcomeScreen.vue'
+import { installSfx, playSfx } from './composables/useSfx'
 import { CHARACTERS } from './data/characters'
 
 const viewMode = ref('welcome') // 'welcome' | 'select' | 'portfolio' | 'detail'
@@ -51,7 +53,14 @@ watchEffect(() => {
   }
 })
 
+let removeSfx = null
+onMounted(() => {
+  removeSfx = installSfx()
+})
+onUnmounted(() => removeSfx?.())
+
 function enterSelectScreen() {
+  playSfx('start')
   pendingSection.value = ''
   hoverAccentRgb.value = '139, 92, 246'
   viewMode.value = 'select'
@@ -59,6 +68,7 @@ function enterSelectScreen() {
 }
 
 function handleNavbarNavigate(sectionId) {
+  playSfx('tab')
   if (viewMode.value === 'welcome') {
     pendingSection.value = sectionId
     viewMode.value = 'select'
@@ -72,6 +82,7 @@ function handleNavbarNavigate(sectionId) {
 }
 
 function handleSelectCharacter(characterId) {
+  playSfx('confirm')
   selectedId.value = characterId
   viewMode.value = 'portfolio'
   if (!pendingSection.value) {
@@ -80,11 +91,13 @@ function handleSelectCharacter(characterId) {
 }
 
 function handleSwitchCharacter(characterId) {
+  playSfx('tab')
   pendingSection.value = ''
   selectedId.value = characterId
 }
 
 function handleOpenDetail({ kind, index }) {
+  playSfx('confirm')
   detailState.kind = kind
   detailState.index = index
   detailState.returnSection =
@@ -94,16 +107,19 @@ function handleOpenDetail({ kind, index }) {
 }
 
 function handleNavigateDetailItem(newIndex) {
+  playSfx('tab')
   detailState.index = newIndex
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 function handleBackFromDetail() {
+  playSfx('back')
   pendingSection.value = detailState.returnSection
   viewMode.value = 'portfolio'
 }
 
 function backToWelcome() {
+  playSfx('back')
   pendingSection.value = ''
   selectedId.value = null
   viewMode.value = 'welcome'
@@ -111,6 +127,7 @@ function backToWelcome() {
 }
 
 function backToSelect() {
+  playSfx('back')
   pendingSection.value = ''
   hoverAccentRgb.value = '139, 92, 246'
   viewMode.value = 'select'
@@ -185,6 +202,8 @@ function backToSelect() {
     <Transition name="p5-bg">
       <BgmPlayer v-if="viewMode === 'welcome' || viewMode === 'select'" />
     </Transition>
+
+    <SfxToggle :raised="viewMode === 'welcome' || viewMode === 'select'" />
   </div>
 </template>
 

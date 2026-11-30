@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import CharacterCard from './CharacterCard.vue'
 import { useCharacterSelection } from '../composables/useCharacterSelection'
+import { playSfx } from '../composables/useSfx'
 import { createSpring } from '../composables/useSpring'
 
 const props = defineProps({
@@ -101,6 +102,12 @@ watch(selectedId, async (id) => {
   })
 })
 
+// covers every way a card flips: click, tap, Enter / Space, number keys and Escape
+watch(selectedId, (id, previous) => {
+  if (id) playSfx('flip')
+  else if (previous) playSfx('back')
+})
+
 function onStageAnimationEnd(event) {
   // sparks and rings inside the cards also fire animationend; only the stage's own counts
   if (event.target === event.currentTarget) shaking.value = false
@@ -139,6 +146,7 @@ function moveFocus(direction) {
     next = (current + direction + count) % count
   }
   cardRefs[next]?.focus()
+  playSfx('hover')
 }
 
 function handleKeydown(event) {
@@ -192,19 +200,10 @@ onUnmounted(() => {
         </svg>
         <span>Welcome</span>
       </button>
-
-      <div class="roster-pill">
-        <span class="pulse-dot" aria-hidden="true"></span>
-        <span>04 PROFILES READY</span>
       </div>
-    </div>
 
     <div class="select-header">
-      <p class="select-eyebrow">PORTFOLIO COLLECTIVE</p>
       <h1 class="select-title">SELECT YOUR CHARACTER</h1>
-      <p class="select-subtitle">
-        Choose a member to explore their background, experience, projects, and skills.
-      </p>
 
       <div v-if="pendingSection" class="pending-notice">
         Selecting a character will open their
@@ -245,11 +244,6 @@ onUnmounted(() => {
     </div>
 
     <p class="sr-only" aria-live="polite">{{ liveMessage }}</p>
-
-    <p class="keyboard-hint">
-      Tap a card to flip it · <kbd>←</kbd> <kbd>→</kbd> move · <kbd>Enter</kbd> /
-      <kbd>Space</kbd> select · <kbd>1</kbd> – <kbd>4</kbd> jump · <kbd>Esc</kbd> back
-    </p>
   </section>
 </template>
 

@@ -134,6 +134,7 @@ onBeforeUnmount(() => {
       <button
         type="button"
         class="shard"
+        data-sfx-hover="off"
         :aria-label="`${character.name}, ${character.role}`"
         @pointerenter="onTileEnter(i, $event)"
         @pointerleave="onTileLeave(i, $event)"

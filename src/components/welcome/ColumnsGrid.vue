@@ -45,6 +45,7 @@ const {
       class="col"
       :class="{ 'is-open': openIndex === i }"
       :style="colStyle(i)"
+      data-sfx-hover="off"
       :aria-label="`${character.name}, ${character.role}`"
       @pointerenter="onTileEnter(i, $event)"
       @pointerleave="onTileLeave(i, $event)"
