@@ -601,7 +601,7 @@ export const CHARACTERS = [
     accentHex: '#e879f9',
     secondaryHex: '#a21caf',
     accentRgb: '232, 121, 249',
-    avatarUrl: null,
+    avatarUrl: '/team/triztan.png',
     stats: [
       { label: 'Backend', value: 95 },
       { label: 'DevOps', value: 90 },
