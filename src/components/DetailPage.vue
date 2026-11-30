@@ -111,40 +111,23 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <article
-    v-if="item"
-    class="detail-page"
-    :style="{
-      '--char-accent': character.accentHex,
-      '--char-secondary': character.secondaryHex,
-      '--char-rgb': character.accentRgb,
-    }"
-  >
+  <article v-if="item" class="detail-page">
     <!-- Top action bar -->
     <div class="detail-topbar">
-      <button type="button" class="back-btn" @click="emit('back')">
+      <button type="button" class="p5-btn p5-btn--ink back-btn" @click="emit('back')">
         <svg viewBox="0 0 20 20" fill="none" class="btn-icon" aria-hidden="true">
-          <path
-            d="M12.5 15L7.5 10L12.5 5"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
+          <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2.4" />
         </svg>
         <span>Back to {{ character.fullName || character.name }}</span>
       </button>
 
-      <div class="kind-pill">
-        <span class="kind-dot" aria-hidden="true"></span>
-        <span>{{ kindLabel.toUpperCase() }}</span>
-      </div>
+      <div class="kind-pill">{{ kindLabel }}</div>
     </div>
 
     <!-- Hero header card -->
-    <header class="detail-hero">
+    <header class="p5-panel detail-hero">
       <div class="hero-badges">
-        <span v-for="badge in itemBadges" :key="badge" class="meta-badge">
+        <span v-for="badge in itemBadges" :key="badge" class="p5-tag p5-tag--red">
           {{ badge }}
         </span>
       </div>
@@ -153,7 +136,7 @@ onUnmounted(() => {
       <p class="detail-subtitle">{{ itemSubtitle }}</p>
 
       <div v-if="tags.length" class="hero-tags">
-        <span v-for="tag in tags" :key="tag" class="tag-chip">{{ tag }}</span>
+        <span v-for="tag in tags" :key="tag" class="p5-tag">{{ tag }}</span>
       </div>
 
       <!-- Certificate preview & credential grid inside hero -->
@@ -166,7 +149,7 @@ onUnmounted(() => {
               :href="item.imageUrl"
               target="_blank"
               rel="noreferrer"
-              class="cert-file-btn"
+              class="p5-btn p5-btn--ink cert-file-btn"
             >
               View Full Image
             </a>
@@ -175,7 +158,7 @@ onUnmounted(() => {
               :href="item.pdfUrl"
               target="_blank"
               rel="noreferrer"
-              class="cert-file-btn primary"
+              class="p5-btn cert-file-btn"
             >
               Open Official PDF
             </a>
@@ -224,7 +207,7 @@ onUnmounted(() => {
         v-for="(sec, idx) in detailSections"
         :key="sec.heading"
         type="button"
-        class="jump-pill"
+        class="p5-btn p5-btn--ink jump-pill"
         @click="scrollToDetailSection(slugify(sec.heading, idx))"
       >
         <span class="jump-num">{{ String(idx + 1).padStart(2, '0') }}</span>
@@ -238,11 +221,11 @@ onUnmounted(() => {
         v-for="(sec, idx) in detailSections"
         :id="slugify(sec.heading, idx)"
         :key="sec.heading"
-        class="detail-section-card"
+        class="p5-panel detail-section-card"
       >
-        <div class="sec-header">
-          <span class="sec-index">{{ String(idx + 1).padStart(2, '0') }}</span>
-          <h2 class="sec-heading">{{ sec.heading }}</h2>
+        <div class="p5-heading sec-header">
+          <span class="p5-heading__num">{{ String(idx + 1).padStart(2, '0') }}</span>
+          <h2 class="p5-heading__title sec-heading">{{ sec.heading }}</h2>
         </div>
 
         <div class="sec-body">
@@ -283,13 +266,13 @@ onUnmounted(() => {
 .detail-page {
   position: relative;
   z-index: 10;
-  max-width: 960px;
+  max-width: 980px;
   margin: 0 auto;
   padding: 36px 24px 96px;
 }
 
 /* below this width the top bar would sit under the sound button in the top-right corner */
-@media (max-width: 1060px) {
+@media (max-width: 1080px) {
   .detail-page {
     padding-top: 84px;
   }
@@ -300,157 +283,83 @@ onUnmounted(() => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 28px;
-}
-
-.back-btn,
-.kind-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 18px;
-  border-radius: 9999px;
-  background: rgba(16, 12, 24, 0.62);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  font-size: 0.8rem;
-  color: rgba(226, 226, 238, 0.86);
-  transition: all 0.25s ease;
-}
-
-.back-btn:hover,
-.back-btn:focus-visible {
-  outline: none;
-  color: #ffffff;
-  border-color: rgba(var(--char-rgb), 0.65);
-  transform: translateX(-3px);
+  gap: 14px;
+  margin-bottom: 40px;
 }
 
 .btn-icon {
+  flex: none;
   width: 16px;
   height: 16px;
 }
 
 .kind-pill {
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  color: rgba(212, 212, 224, 0.72);
-}
-
-.kind-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--char-accent);
-  box-shadow: 0 0 10px var(--char-accent);
+  padding: 4px 18px 2px;
+  font-family: var(--font-p5);
+  font-size: 1.05rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 5px 5px 0 var(--red);
+  transform: skewX(-12deg) rotate(1.5deg);
 }
 
 .detail-hero {
   padding: 32px;
-  border-radius: 24px;
-  background: linear-gradient(145deg, rgba(22, 16, 36, 0.76), rgba(9, 7, 15, 0.9));
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(var(--char-rgb), 0.28);
-  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.52),
-    0 0 40px rgba(var(--char-rgb), 0.12);
-  margin-bottom: 24px;
+  margin-bottom: 32px;
 }
 
 .hero-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.meta-badge {
-  font-size: 0.74rem;
-  font-weight: 500;
-  padding: 5px 12px;
-  border-radius: 9999px;
-  background: rgba(var(--char-rgb), 0.14);
-  border: 1px solid rgba(var(--char-rgb), 0.3);
-  color: rgba(244, 244, 252, 0.92);
+  gap: 10px;
+  margin-bottom: 16px;
 }
 
 .detail-title {
-  font-family: var(--font-display);
-  font-size: clamp(1.85rem, 3.8vw, 2.7rem);
-  font-weight: 600;
-  line-height: 1.15;
-  color: #ffffff;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+  font-family: var(--font-p5);
+  font-size: clamp(1.9rem, 4.4vw, 3.1rem);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--paper);
+  text-shadow: 4px 4px 0 var(--red);
 }
 
 .detail-subtitle {
   font-size: 1.02rem;
-  font-weight: 500;
-  color: var(--char-accent);
+  font-weight: 700;
+  color: var(--red-text);
 }
 
 .hero-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 20px;
-}
-
-.tag-chip {
-  font-size: 0.74rem;
-  padding: 5px 12px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  color: rgba(226, 226, 238, 0.85);
+  gap: 9px;
+  margin-top: 22px;
 }
 
 .certificate-hero-layout {
-  margin-top: 26px;
+  margin-top: 28px;
   display: grid;
   grid-template-columns: 1.15fr 1fr;
-  gap: 24px;
+  gap: 28px;
   align-items: center;
 }
 
 .certificate-visual-box {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 18px;
 }
 
 .certificate-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-}
-
-.cert-file-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 16px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: rgba(244, 244, 252, 0.9);
-  transition: all 0.22s ease;
-}
-
-.cert-file-btn.primary {
-  background: rgba(var(--char-rgb), 0.2);
-  border-color: rgba(var(--char-rgb), 0.55);
-}
-
-.cert-file-btn:hover {
-  color: #ffffff;
-  border-color: rgba(var(--char-rgb), 0.8);
-  background: rgba(var(--char-rgb), 0.3);
-  transform: translateY(-1px);
+  gap: 14px;
 }
 
 .certificate-meta-grid {
@@ -459,132 +368,106 @@ onUnmounted(() => {
 }
 
 .cred-item {
-  padding: 12px 15px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.07);
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
+  padding: 9px 22px 9px 14px;
+  color: var(--ink);
+  background: var(--paper);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
 }
 
 .cred-label {
-  font-size: 0.68rem;
-  text-transform: uppercase;
+  font-family: var(--font-p5);
+  font-size: 0.78rem;
   letter-spacing: 0.1em;
-  color: rgba(161, 161, 178, 0.65);
+  text-transform: uppercase;
+  color: var(--red);
 }
 
 .cred-value {
   font-size: 0.86rem;
-  font-weight: 500;
-  color: rgba(244, 244, 252, 0.94);
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .section-jump-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 24px;
+  gap: 14px 12px;
+  margin-bottom: 40px;
 }
 
 .jump-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 13px;
-  border-radius: 9999px;
-  background: rgba(16, 12, 24, 0.56);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 0.75rem;
-  color: rgba(212, 212, 224, 0.78);
-  transition: all 0.22s ease;
-}
-
-.jump-pill:hover {
-  color: #ffffff;
-  border-color: rgba(var(--char-rgb), 0.55);
-  background: rgba(var(--char-rgb), 0.14);
+  font-size: 0.85rem;
 }
 
 .jump-num {
-  font-family: var(--font-display);
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--char-accent);
+  color: var(--red-text);
+}
+
+.jump-pill:hover .jump-num,
+.jump-pill:focus-visible .jump-num {
+  color: var(--paper);
 }
 
 .detail-sections {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 34px;
 }
 
 .detail-section-card {
   scroll-margin-top: 28px;
-  padding: 26px 28px;
-  border-radius: 20px;
-  background: linear-gradient(180deg, rgba(20, 15, 32, 0.7), rgba(10, 8, 16, 0.85));
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+  padding: 30px 28px;
 }
 
 .sec-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.sec-index {
-  font-family: var(--font-display);
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  color: var(--char-accent);
+  margin-bottom: 20px;
 }
 
 .sec-heading {
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: #ffffff;
+  font-size: clamp(1.15rem, 2.4vw, 1.5rem);
 }
 
 .sec-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .sec-paragraph {
   font-size: 0.94rem;
-  line-height: 1.78;
-  color: rgba(220, 220, 232, 0.8);
+  line-height: 1.8;
+  color: var(--paper-dim);
 }
 
 .detail-footer-nav {
-  margin-top: 32px;
+  margin-top: 44px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 22px;
 }
 
 .pager-btn {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 16px 20px;
-  border-radius: 16px;
-  background: rgba(16, 12, 24, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  transition: all 0.25s ease;
+  padding: 14px 22px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--paper);
+  box-shadow: 6px 6px 0 var(--red);
+  transition:
+    transform 180ms var(--ease),
+    background-color 180ms var(--ease),
+    color 180ms var(--ease);
 }
 
 .pager-btn.prev {
   text-align: left;
   align-items: flex-start;
+  clip-path: none;
 }
 
 .pager-btn.next {
@@ -592,24 +475,30 @@ onUnmounted(() => {
   align-items: flex-end;
 }
 
-.pager-btn:hover {
-  border-color: rgba(var(--char-rgb), 0.6);
-  background: rgba(var(--char-rgb), 0.14);
-  transform: translateY(-2px);
+.pager-btn:hover,
+.pager-btn:focus-visible {
+  color: var(--paper);
+  background: var(--red);
+  box-shadow: 6px 6px 0 var(--paper);
+  transform: translate(-3px, -3px);
 }
 
 .pager-dir {
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-family: var(--font-p5);
+  font-size: 0.85rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--char-accent);
+  color: var(--red);
+}
+
+.pager-btn:hover .pager-dir,
+.pager-btn:focus-visible .pager-dir {
+  color: var(--paper);
 }
 
 .pager-title {
   font-size: 0.95rem;
-  font-weight: 600;
-  color: #ffffff;
+  font-weight: 700;
 }
 
 @media (max-width: 760px) {
@@ -620,7 +509,18 @@ onUnmounted(() => {
 
   .detail-hero,
   .detail-section-card {
-    padding: 22px 20px;
+    padding: 26px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pager-btn {
+    transition: none;
+  }
+
+  .pager-btn:hover,
+  .pager-btn:focus-visible {
+    transform: none;
   }
 }
 </style>

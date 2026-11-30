@@ -33,14 +33,13 @@ defineProps({
 .cert-stage {
   width: 100%;
   aspect-ratio: 16 / 10;
-  border-radius: 14px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 6, 14, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  background: #1a1a1a;
+  border: 3px solid #f5f5f5;
+  box-shadow: 6px 6px 0 #e60012;
 }
 
 .cert-stage.is-expanded {
@@ -48,15 +47,12 @@ defineProps({
   min-height: 280px;
   max-height: 480px;
   padding: 10px;
-  border-radius: 18px;
-  background: rgba(8, 6, 14, 0.85);
 }
 
 .cert-real-image {
   display: block;
   max-width: 100%;
   max-height: 100%;
-  border-radius: 10px;
   object-fit: contain;
 }
 
@@ -64,21 +60,15 @@ defineProps({
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 0;
 }
 
 .type-csa:not(.is-expanded) {
   padding: 6px;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
 }
 
 .type-csa:not(.is-expanded) .cert-real-image {
   height: 100%;
   width: auto;
-  border-radius: 10px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
 }
 
 .is-expanded.type-csa .cert-real-image {

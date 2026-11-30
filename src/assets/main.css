@@ -1,15 +1,6 @@
 :root {
-  --bg-obsidian: #030206;
-  --bg-surface: rgba(14, 11, 22, 0.58);
-  --bg-surface-strong: rgba(18, 14, 28, 0.82);
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-glow: rgba(168, 85, 247, 0.45);
-  --text-primary: #f5f5f7;
-  --text-secondary: rgba(212, 212, 224, 0.68);
-  --text-muted: rgba(161, 161, 178, 0.54);
-  --accent-primary: #9333ea;
-  --accent-secondary: #6d28d9;
-  --accent-rgb: 147, 51, 234;
+  --bg-base: #0f0f0f;
+  --text-primary: #f5f5f5;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -24,7 +15,7 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: var(--bg-obsidian);
+  background-color: var(--bg-base);
   color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -33,7 +24,7 @@ html {
 
 body {
   min-height: 100vh;
-  background-color: var(--bg-obsidian);
+  background-color: var(--bg-base);
   color: var(--text-primary);
   overflow-x: hidden;
   line-height: 1.6;
@@ -58,26 +49,25 @@ a {
 }
 
 ::selection {
-  background: rgba(147, 51, 234, 0.35);
+  background: #e60012;
   color: #ffffff;
 }
 
-/* Custom sleek dark scrollbar */
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #050409;
+  background: #0f0f0f;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(147, 51, 234, 0.32);
-  border-radius: 9999px;
+  background: #e60012;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(168, 85, 247, 0.55);
+  background: #f5f5f5;
 }
 
 /* Square icon buttons for music and sound effects, fixed in the top-right corner.

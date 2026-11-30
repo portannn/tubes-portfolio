@@ -1,6 +1,5 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref, watchEffect } from 'vue'
-import AuroraBackground from './components/AuroraBackground.vue'
 import BgmPlayer from './components/BgmPlayer.vue'
 import CharacterPortfolio from './components/CharacterPortfolio.vue'
 import CharacterSelect from './components/CharacterSelect.vue'
@@ -16,7 +15,6 @@ const viewMode = ref('welcome') // 'welcome' | 'select' | 'portfolio' | 'detail'
 const selectedId = ref(null)
 const pendingSection = ref('')
 const activeSection = ref('about')
-const hoverAccentRgb = ref('139, 92, 246')
 const portfolioRef = ref(null)
 
 const detailState = reactive({
@@ -28,16 +26,6 @@ const detailState = reactive({
 const selectedCharacter = computed(
   () => CHARACTERS.find((item) => item.id === selectedId.value) ?? null
 )
-
-const auroraAccentRgb = computed(() => {
-  if ((viewMode.value === 'portfolio' || viewMode.value === 'detail') && selectedCharacter.value) {
-    return selectedCharacter.value.accentRgb
-  }
-  if (viewMode.value === 'select') {
-    return hoverAccentRgb.value
-  }
-  return '139, 92, 246'
-})
 
 watchEffect(() => {
   if (viewMode.value === 'welcome') {
@@ -62,7 +50,6 @@ onUnmounted(() => removeSfx?.())
 function enterSelectScreen() {
   playSfx('start')
   pendingSection.value = ''
-  hoverAccentRgb.value = '139, 92, 246'
   viewMode.value = 'select'
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -129,7 +116,6 @@ function backToWelcome() {
 function backToSelect() {
   playSfx('back')
   pendingSection.value = ''
-  hoverAccentRgb.value = '139, 92, 246'
   viewMode.value = 'select'
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -137,21 +123,15 @@ function backToSelect() {
 
 <template>
   <div class="app-shell">
-    <AuroraBackground
-      :accent-rgb="auroraAccentRgb"
-      :intensity="viewMode === 'detail' ? 'portfolio' : viewMode"
+    <!-- Persona 5 backdrop shared by every screen -->
+    <P5Background
+      :thin="viewMode === 'select'"
+      :page="viewMode === 'portfolio' || viewMode === 'detail'"
     />
-
-    <!-- Persona 5 backdrop for welcome + select; fades out for portfolio / detail -->
-    <Transition name="p5-bg">
-      <P5Background v-if="viewMode === 'welcome' || viewMode === 'select'" :thin="viewMode !== 'welcome'" />
-    </Transition>
 
     <TopNavbar
       v-if="viewMode === 'portfolio'"
-      :mode="viewMode"
       :active-section="activeSection"
-      :accent-hex="selectedCharacter?.accentHex || '#a855f7'"
       :has-certificates="Boolean(selectedCharacter?.certificates?.length)"
       @navigate="handleNavbarNavigate"
     />
@@ -171,7 +151,6 @@ function backToSelect() {
           :pending-section="pendingSection"
           @select="handleSelectCharacter"
           @back="backToWelcome"
-          @hover="(rgb) => (hoverAccentRgb = rgb)"
         />
 
         <CharacterPortfolio

@@ -7,14 +7,6 @@ const props = defineProps({
     type: String,
     default: '',
   },
-  mode: {
-    type: String,
-    default: 'welcome', // 'welcome' | 'select' | 'portfolio'
-  },
-  accentHex: {
-    type: String,
-    default: '#a855f7',
-  },
   hasCertificates: {
     type: Boolean,
     default: false,
@@ -24,7 +16,7 @@ const props = defineProps({
 const emit = defineEmits(['navigate'])
 
 const visibleItems = computed(() => {
-  if (props.mode === 'portfolio' && props.hasCertificates) {
+  if (props.hasCertificates) {
     const items = [...NAV_ITEMS]
     items.splice(5, 0, { id: 'certificates', label: 'Certificates' })
     return items
@@ -41,8 +33,8 @@ const visibleItems = computed(() => {
           <button
             type="button"
             class="nav-link"
-            :class="{ 'is-active': mode === 'portfolio' && activeSection === item.id }"
-            :style="{ '--nav-accent': accentHex }"
+            :class="{ 'is-active': activeSection === item.id }"
+            :aria-current="activeSection === item.id ? 'true' : null"
             @click="emit('navigate', item.id)"
           >
             {{ item.label }}
@@ -54,9 +46,10 @@ const visibleItems = computed(() => {
 </template>
 
 <style scoped>
+/* same height and top offset as the music / sound buttons */
 .navbar-wrapper {
   position: fixed;
-  top: 26px;
+  top: 20px;
   left: 0;
   right: 0;
   z-index: 40;
@@ -69,73 +62,68 @@ const visibleItems = computed(() => {
 .navbar-pill {
   pointer-events: auto;
   width: min(760px, 100%);
-  padding: 13px 38px;
-  border-radius: 9999px;
-  background: rgba(16, 12, 24, 0.44);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.065);
-  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  box-shadow: 5px 5px 0 var(--red);
+  transform: skewX(-8deg);
 }
 
 .nav-list {
   list-style: none;
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
 .nav-link {
-  position: relative;
-  font-size: 0.86rem;
-  font-weight: 500;
-  letter-spacing: 0.015em;
-  color: rgba(210, 210, 224, 0.54);
-  padding: 4px 6px;
-  transition: color 0.25s ease, text-shadow 0.25s ease;
+  padding: 2px 10px;
+  font-family: var(--font-p5);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   white-space: nowrap;
+  color: var(--paper);
+  transition:
+    transform 160ms var(--ease),
+    background-color 160ms var(--ease),
+    color 160ms var(--ease);
 }
 
 .nav-link:hover,
 .nav-link:focus-visible {
-  color: rgba(255, 255, 255, 0.96);
-  outline: none;
+  color: var(--ink);
+  background: var(--paper);
+  transform: translateY(-2px);
+}
+
+.nav-link:focus-visible {
+  outline: 2px dashed var(--paper);
+  outline-offset: 2px;
 }
 
 .nav-link.is-active {
-  color: #ffffff;
-  text-shadow: 0 0 16px rgba(255, 255, 255, 0.35);
+  color: var(--paper);
+  background: var(--red);
 }
 
-.nav-link.is-active::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -4px;
-  transform: translateX(-50%);
-  width: 14px;
-  height: 2px;
-  border-radius: 9999px;
-  background: var(--nav-accent, #a855f7);
-  box-shadow: 0 0 10px var(--nav-accent, #a855f7);
-}
-
-/* below this width the pill would run under the sound button in the top-right corner */
+/* below this width the bar would run under the sound button in the top-right corner */
 @media (max-width: 920px) {
   .navbar-wrapper {
     padding-right: 76px;
   }
 }
 
-@media (max-width: 640px) {
-  .navbar-wrapper {
-    top: 16px;
-  }
-
+/* narrow screens: the bar scrolls sideways */
+@media (max-width: 700px) {
   .navbar-pill {
-    padding: 10px 18px;
+    padding: 0 12px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -146,12 +134,29 @@ const visibleItems = computed(() => {
 
   .nav-list {
     justify-content: flex-start;
-    gap: 18px;
+    gap: 6px;
     min-width: max-content;
   }
 
   .nav-link {
-    font-size: 0.8rem;
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .navbar-wrapper {
+    top: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-link {
+    transition: none;
+  }
+
+  .nav-link:hover,
+  .nav-link:focus-visible {
+    transform: none;
   }
 }
 </style>

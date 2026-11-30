@@ -1,7 +1,6 @@
 <script setup>
-import { nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import CertificatePreview from './CertificatePreview.vue'
-import CharacterAvatar from './CharacterAvatar.vue'
 
 const props = defineProps({
   character: {
@@ -20,6 +19,23 @@ const props = defineProps({
 
 const emit = defineEmits(['backToSelect', 'switchCharacter', 'activeSectionChange', 'openDetail'])
 
+// ---- hero ----------------------------------------------------------------------
+const displayName = computed(() => props.character.fullName || props.character.name)
+
+// Ransom-note name: letters grouped by word, so long names only wrap between words.
+const nameWords = computed(() => {
+  let i = 0
+  return displayName.value
+    .toUpperCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => Array.from(word).map((char) => ({ char, i: i++ })))
+})
+
+const initials = computed(() => props.character.name.slice(0, 2).toUpperCase())
+const photoFailed = ref(false)
+
+// ---- contact form --------------------------------------------------------------
 const form = reactive({
   name: '',
   email: '',
@@ -91,6 +107,7 @@ watch(
   () => props.character.id,
   async () => {
     sentSuccess.value = false
+    photoFailed.value = false
     window.scrollTo({ top: 0, behavior: 'smooth' })
     await nextTick()
     setupObserver()
@@ -107,25 +124,12 @@ defineExpose({ scrollToSection })
 </script>
 
 <template>
-  <div
-    class="portfolio-page"
-    :style="{
-      '--char-accent': character.accentHex,
-      '--char-secondary': character.secondaryHex,
-      '--char-rgb': character.accentRgb,
-    }"
-  >
-    <!-- Switcher bar below fixed top pill navbar -->
+  <div class="portfolio-page">
+    <!-- Switcher bar below the fixed top navbar -->
     <div class="switcher-bar">
-      <button type="button" class="switch-back" @click="emit('backToSelect')">
+      <button type="button" class="p5-btn p5-btn--ink switch-back" @click="emit('backToSelect')">
         <svg viewBox="0 0 20 20" fill="none" class="switch-icon" aria-hidden="true">
-          <path
-            d="M12.5 15L7.5 10L12.5 5"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
+          <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2.4" />
         </svg>
         <span>Select Character</span>
       </button>
@@ -135,9 +139,9 @@ defineExpose({ scrollToSection })
           v-for="item in allCharacters"
           :key="item.id"
           type="button"
-          class="roster-chip"
+          class="p5-btn p5-btn--ink roster-chip"
           :class="{ 'is-current': item.id === character.id }"
-          :style="{ '--chip-rgb': item.accentRgb, '--chip-hex': item.accentHex }"
+          :aria-pressed="item.id === character.id"
           @click="emit('switchCharacter', item.id)"
         >
           {{ item.name }}
@@ -145,85 +149,93 @@ defineExpose({ scrollToSection })
       </div>
     </div>
 
-    <!-- ABOUT / HERO SECTION -->
-    <section id="section-about" class="section-block hero-about">
-      <div class="about-grid">
-        <div class="about-avatar-col">
-          <CharacterAvatar :character="character" size="lg" />
-          <div class="availability-badge">
-            <span class="badge-dot" aria-hidden="true"></span>
-            <span>{{ character.about.status }}</span>
+    <!-- ABOUT / HERO SECTION (keyed so the entrance replays when switching member) -->
+    <section id="section-about" :key="character.id" class="section-block hero">
+      <div class="hero-visual">
+        <span class="hero-num" aria-hidden="true">{{ character.code }}</span>
+        <div class="portrait">
+          <img
+            v-if="character.avatarUrl && !photoFailed"
+            :src="character.avatarUrl"
+            :alt="`Portrait of ${displayName}`"
+            @error="photoFailed = true"
+          />
+          <div v-else class="portrait-fallback" role="img" :aria-label="`${character.name} initials`">
+            <span>{{ initials }}</span>
           </div>
         </div>
+        <p class="status">{{ character.about.status }}</p>
+      </div>
 
-        <div class="about-info-col">
-          <div class="hero-meta-row">
-            <span class="hero-code">CHARACTER {{ character.code }}</span>
-            <span class="hero-class">{{ character.classTitle }}</span>
-          </div>
-          <h1 class="hero-name">{{ character.fullName || character.name }}</h1>
-          <p class="hero-role">{{ character.role }}</p>
-          <p class="hero-headline">{{ character.about.headline }}</p>
-          <div v-if="character.about.paragraphs?.length" class="hero-bio-stack">
-            <p v-for="(paragraph, pIdx) in character.about.paragraphs" :key="pIdx" class="hero-bio">
-              {{ paragraph }}
-            </p>
-          </div>
-          <p v-else class="hero-bio">{{ character.about.bio }}</p>
-
-          <div class="about-details">
-            <div class="detail-pill">
-              <span class="detail-label">Location</span>
-              <span class="detail-value">{{ character.about.location }}</span>
-            </div>
-            <div class="detail-pill">
-              <span class="detail-label">Primary Focus</span>
-              <span class="detail-value">{{ character.about.focus }}</span>
-            </div>
-          </div>
+      <div class="hero-info">
+        <div class="hero-meta">
+          <span class="p5-tag p5-tag--red">CHARACTER {{ character.code }}</span>
+          <span class="p5-tag p5-tag--solid">{{ character.classTitle }}</span>
         </div>
+
+        <h1 class="hero-name">
+          <span class="sr-only">{{ displayName }}</span>
+          <span class="ransom" aria-hidden="true">
+            <span v-for="(word, w) in nameWords" :key="w" class="word">
+              <span v-for="letter in word" :key="letter.i" class="ltr" :style="{ '--i': letter.i }">
+                {{ letter.char }}
+              </span>
+            </span>
+          </span>
+        </h1>
+
+        <p class="hero-role">{{ character.role }}</p>
+      </div>
+
+      <div class="p5-panel hero-about">
+        <p class="hero-headline">{{ character.about.headline }}</p>
+        <template v-if="character.about.paragraphs?.length">
+          <p v-for="(paragraph, pIdx) in character.about.paragraphs" :key="pIdx" class="hero-bio">
+            {{ paragraph }}
+          </p>
+        </template>
+        <p v-else class="hero-bio">{{ character.about.bio }}</p>
+
+        <dl class="about-details">
+          <div class="about-detail">
+            <dt>Location</dt>
+            <dd>{{ character.about.location }}</dd>
+          </div>
+          <div class="about-detail">
+            <dt>Primary Focus</dt>
+            <dd>{{ character.about.focus }}</dd>
+          </div>
+        </dl>
       </div>
     </section>
 
     <!-- EXPERIENCE SECTION -->
     <section id="section-experience" class="section-block">
-      <div class="section-heading">
-        <span class="section-index">01</span>
-        <h2>Experience</h2>
+      <div class="p5-heading">
+        <span class="p5-heading__num">01</span>
+        <h2 class="p5-heading__title">Experience</h2>
       </div>
       <div class="timeline-list">
-        <article
-          v-for="(exp, idx) in character.experience"
-          :key="idx"
-          class="glass-card timeline-card"
-        >
+        <article v-for="(exp, idx) in character.experience" :key="idx" class="p5-panel">
           <div class="timeline-header">
             <div>
-              <h3>{{ exp.title }}</h3>
+              <h3 class="card-title">{{ exp.title }}</h3>
               <p class="org-name">{{ exp.organization }}</p>
             </div>
             <div class="timeline-badges">
-              <span v-if="exp.type" class="type-badge">{{ exp.type }}</span>
-              <span class="period-badge">{{ exp.period }}</span>
+              <span v-if="exp.type" class="p5-tag">{{ exp.type }}</span>
+              <span class="p5-tag p5-tag--solid">{{ exp.period }}</span>
             </div>
           </div>
           <p class="card-desc">{{ exp.description }}</p>
           <div class="card-action-row">
             <button
               type="button"
-              class="view-details-btn"
+              class="p5-btn view-details-btn"
               @click="emit('openDetail', { kind: 'experience', index: idx })"
             >
               <span>View Details</span>
-              <svg viewBox="0 0 20 20" fill="none" class="detail-arrow" aria-hidden="true">
-                <path
-                  d="M4.5 10H15.5M15.5 10L11 5.5M15.5 10L11 14.5"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
+              <span class="detail-arrow" aria-hidden="true">►</span>
             </button>
           </div>
         </article>
@@ -232,24 +244,20 @@ defineExpose({ scrollToSection })
 
     <!-- EDUCATION SECTION -->
     <section id="section-education" class="section-block">
-      <div class="section-heading">
-        <span class="section-index">02</span>
-        <h2>Education</h2>
+      <div class="p5-heading">
+        <span class="p5-heading__num">02</span>
+        <h2 class="p5-heading__title">Education</h2>
       </div>
       <div class="timeline-list">
-        <article
-          v-for="(edu, idx) in character.education"
-          :key="idx"
-          class="glass-card timeline-card"
-        >
+        <article v-for="(edu, idx) in character.education" :key="idx" class="p5-panel">
           <div class="timeline-header">
             <div>
-              <h3>{{ edu.degree }}</h3>
+              <h3 class="card-title">{{ edu.degree }}</h3>
               <p class="org-name">{{ edu.institution }}</p>
             </div>
             <div class="timeline-badges">
-              <span v-if="edu.type" class="type-badge">{{ edu.type }}</span>
-              <span class="period-badge">{{ edu.period }}</span>
+              <span v-if="edu.type" class="p5-tag">{{ edu.type }}</span>
+              <span class="p5-tag p5-tag--solid">{{ edu.period }}</span>
             </div>
           </div>
           <p class="card-desc">{{ edu.highlights }}</p>
@@ -259,38 +267,26 @@ defineExpose({ scrollToSection })
 
     <!-- PROJECTS SECTION -->
     <section id="section-projects" class="section-block">
-      <div class="section-heading">
-        <span class="section-index">03</span>
-        <h2>Projects</h2>
+      <div class="p5-heading">
+        <span class="p5-heading__num">03</span>
+        <h2 class="p5-heading__title">Projects</h2>
       </div>
-      <div class="projects-grid">
-        <article
-          v-for="(project, idx) in character.projects"
-          :key="idx"
-          class="glass-card project-card"
-        >
-          <span class="project-category">{{ project.category }}</span>
-          <h3 class="project-title">{{ project.title }}</h3>
+      <div class="two-column">
+        <article v-for="(project, idx) in character.projects" :key="idx" class="p5-panel lift-card">
+          <p class="project-category">{{ project.category }}</p>
+          <h3 class="card-title">{{ project.title }}</h3>
           <p class="card-desc">{{ project.description }}</p>
           <div class="project-tags">
-            <span v-for="tech in project.tech" :key="tech" class="tech-tag">{{ tech }}</span>
+            <span v-for="tech in project.tech" :key="tech" class="p5-tag">{{ tech }}</span>
           </div>
           <div class="card-action-row">
             <button
               type="button"
-              class="view-details-btn"
+              class="p5-btn view-details-btn"
               @click="emit('openDetail', { kind: 'project', index: idx })"
             >
               <span>View Details</span>
-              <svg viewBox="0 0 20 20" fill="none" class="detail-arrow" aria-hidden="true">
-                <path
-                  d="M4.5 10H15.5M15.5 10L11 5.5M15.5 10L11 14.5"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
+              <span class="detail-arrow" aria-hidden="true">►</span>
             </button>
           </div>
         </article>
@@ -299,22 +295,18 @@ defineExpose({ scrollToSection })
 
     <!-- SKILLS SECTION -->
     <section id="section-skills" class="section-block">
-      <div class="section-heading">
-        <span class="section-index">04</span>
-        <h2>Skills</h2>
+      <div class="p5-heading">
+        <span class="p5-heading__num">04</span>
+        <h2 class="p5-heading__title">Skills</h2>
       </div>
-      <div v-if="character.skillGroups" class="skills-groups-wrap">
-        <div class="glass-card skill-group-column">
+      <div v-if="character.skillGroups" class="two-column">
+        <div class="p5-panel">
           <h3 class="skill-group-heading">Hard Skills</h3>
           <div class="skill-category-list">
-            <div
-              v-for="group in character.skillGroups.hard"
-              :key="group.category"
-              class="skill-category-block"
-            >
+            <div v-for="group in character.skillGroups.hard" :key="group.category">
               <p class="skill-category-title">{{ group.category }}</p>
-              <div class="skill-pill-grid">
-                <span v-for="item in group.items" :key="item" class="skill-pill-item">
+              <div class="skill-grid">
+                <span v-for="item in group.items" :key="item" class="p5-tag p5-tag--solid">
                   {{ item }}
                 </span>
               </div>
@@ -322,32 +314,26 @@ defineExpose({ scrollToSection })
           </div>
         </div>
 
-        <div class="glass-card skill-group-column">
+        <div class="p5-panel">
           <h3 class="skill-group-heading">Soft Skills</h3>
           <div class="skill-category-list">
-            <div
-              v-for="group in character.skillGroups.soft"
-              :key="group.category"
-              class="skill-category-block"
-            >
+            <div v-for="group in character.skillGroups.soft" :key="group.category">
               <p class="skill-category-title">{{ group.category }}</p>
-              <div class="skill-pill-grid">
-                <span v-for="item in group.items" :key="item" class="skill-pill-item soft">
-                  {{ item }}
-                </span>
+              <div class="skill-grid">
+                <span v-for="item in group.items" :key="item" class="p5-tag">{{ item }}</span>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div v-else class="glass-card skills-panel">
-        <div v-for="skill in character.skills" :key="skill.name" class="skill-bar-row">
+      <div v-else class="p5-panel skills-panel">
+        <div v-for="skill in character.skills" :key="skill.name">
           <div class="skill-bar-header">
             <span class="skill-bar-name">{{ skill.name }}</span>
             <span class="skill-bar-pct">{{ skill.level }}%</span>
           </div>
-          <div class="skill-bar-track">
+          <div class="skill-bar-track" aria-hidden="true">
             <div class="skill-bar-fill" :style="{ width: `${skill.level}%` }"></div>
           </div>
         </div>
@@ -360,25 +346,25 @@ defineExpose({ scrollToSection })
       id="section-certificates"
       class="section-block"
     >
-      <div class="section-heading">
-        <span class="section-index">05</span>
-        <h2>Certificates</h2>
+      <div class="p5-heading">
+        <span class="p5-heading__num">05</span>
+        <h2 class="p5-heading__title">Certificates</h2>
       </div>
-      <div class="certificates-grid">
+      <div class="two-column">
         <article
           v-for="(cert, idx) in character.certificates"
           :key="cert.id || idx"
-          class="glass-card certificate-card"
+          class="p5-panel lift-card certificate-card"
         >
           <div class="cert-thumb-wrap">
             <CertificatePreview :certificate="cert" />
           </div>
-          <h3 class="cert-title">{{ cert.title }}</h3>
+          <h3 class="card-title">{{ cert.title }}</h3>
           <p class="cert-issuer">{{ cert.issuer }}</p>
-          <p class="cert-year">{{ cert.year }}</p>
+          <p class="cert-year"><span class="p5-tag p5-tag--red">{{ cert.year }}</span></p>
           <button
             type="button"
-            class="view-details-btn cert-btn"
+            class="p5-btn view-details-btn cert-btn"
             @click="emit('openDetail', { kind: 'certificate', index: idx })"
           >
             View Details
@@ -389,26 +375,26 @@ defineExpose({ scrollToSection })
 
     <!-- CONTACT SECTION -->
     <section id="section-contact" class="section-block">
-      <div class="section-heading">
-        <span class="section-index">{{ character.certificates?.length ? '06' : '05' }}</span>
-        <h2>Contact</h2>
+      <div class="p5-heading">
+        <span class="p5-heading__num">{{ character.certificates?.length ? '06' : '05' }}</span>
+        <h2 class="p5-heading__title">Contact</h2>
       </div>
       <div class="contact-grid">
-        <div class="glass-card contact-info-card">
-          <h3>Let's work together</h3>
+        <div class="p5-panel">
+          <h3 class="contact-title">Let's work together</h3>
           <p class="card-desc">
             Reach out to {{ character.name }} for collaborations, team inquiries, or project
             discussions.
           </p>
           <div class="contact-links">
-            <a :href="`mailto:${character.contact.email}`" class="contact-link-pill">
+            <a :href="`mailto:${character.contact.email}`" class="p5-btn contact-link email">
               {{ character.contact.email }}
             </a>
             <a
               :href="character.contact.github"
               target="_blank"
               rel="noreferrer"
-              class="contact-link-pill"
+              class="p5-btn contact-link"
             >
               GitHub
             </a>
@@ -416,14 +402,14 @@ defineExpose({ scrollToSection })
               :href="character.contact.linkedin"
               target="_blank"
               rel="noreferrer"
-              class="contact-link-pill"
+              class="p5-btn contact-link"
             >
               LinkedIn
             </a>
           </div>
         </div>
 
-        <form class="glass-card contact-form" @submit.prevent="submitMessage">
+        <form class="p5-panel contact-form" @submit.prevent="submitMessage">
           <div class="form-row">
             <label for="contact-name">Name</label>
             <input
@@ -454,7 +440,7 @@ defineExpose({ scrollToSection })
               required
             ></textarea>
           </div>
-          <button type="submit" class="submit-btn">Send Message</button>
+          <button type="submit" class="p5-btn p5-btn--ink submit-btn">Send Message</button>
           <p v-if="sentSuccess" class="sent-toast" role="status">
             Message prepared for {{ character.name }}!
           </p>
@@ -468,258 +454,263 @@ defineExpose({ scrollToSection })
 .portfolio-page {
   position: relative;
   z-index: 10;
-  max-width: 980px;
+  max-width: 1000px;
   margin: 0 auto;
-  padding: 106px 24px 96px;
+  padding: 104px 24px 96px;
 }
 
+/* ---- switcher ------------------------------------------------------------ */
 .switcher-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 40px;
-}
-
-.switch-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 16px;
-  border-radius: 9999px;
-  background: rgba(16, 12, 24, 0.56);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 0.78rem;
-  color: rgba(226, 226, 238, 0.8);
-  transition: border-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
-}
-
-.switch-back:hover {
-  color: #ffffff;
-  border-color: rgba(var(--char-rgb), 0.65);
-  transform: translateX(-2px);
+  gap: 14px;
+  margin-bottom: 52px;
 }
 
 .switch-icon {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 
 .quick-roster {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
 
 .roster-chip {
-  padding: 7px 14px;
-  border-radius: 9999px;
-  background: rgba(16, 12, 24, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: rgba(212, 212, 224, 0.72);
-  transition: all 0.25s ease;
-}
-
-.roster-chip:hover {
-  color: #ffffff;
-  border-color: rgba(var(--chip-rgb), 0.55);
+  min-width: 76px;
 }
 
 .roster-chip.is-current {
-  background: rgba(var(--chip-rgb), 0.2);
-  border-color: rgba(var(--chip-rgb), 0.7);
-  color: #ffffff;
-  box-shadow: 0 0 18px rgba(var(--chip-rgb), 0.25);
+  color: var(--paper);
+  background: var(--red);
+  box-shadow: 4px 4px 0 var(--paper);
 }
 
 .section-block {
-  scroll-margin-top: 108px;
-  margin-bottom: 64px;
+  scroll-margin-top: 96px;
+  margin-bottom: 76px;
 }
 
-.glass-card {
-  padding: 24px;
-  border-radius: 20px;
-  background: linear-gradient(180deg, rgba(20, 15, 32, 0.68), rgba(10, 8, 16, 0.82));
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
-}
-
-/* About hero */
-.hero-about {
-  padding: 32px;
-  border-radius: 24px;
-  background: linear-gradient(145deg, rgba(22, 16, 36, 0.72), rgba(9, 7, 15, 0.88));
-  border: 1px solid rgba(var(--char-rgb), 0.24);
-  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5),
-    0 0 42px rgba(var(--char-rgb), 0.12);
-}
-
-.about-grid {
+/* ---- hero ---------------------------------------------------------------- */
+.hero {
   display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 32px;
-  align-items: center;
+  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-areas:
+    'visual info'
+    'visual about';
+  grid-template-rows: auto 1fr;
+  column-gap: 44px;
+  row-gap: 28px;
 }
 
-.about-avatar-col {
+.hero-visual {
+  grid-area: visual;
+  position: relative;
+  align-self: start;
+}
+
+.hero-num {
+  position: absolute;
+  top: -34px;
+  left: -14px;
+  z-index: 2;
+  padding: 0 14px;
+  font-family: var(--font-p5);
+  font-size: 3.6rem;
+  line-height: 1.15;
+  color: var(--paper);
+  background: var(--red);
+  border: 3px solid var(--paper);
+  box-shadow: 5px 5px 0 var(--ink);
+  transform: skewX(-12deg) rotate(-6deg);
+}
+
+.portrait {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--ink);
+  border: 5px solid var(--paper);
+  box-shadow: 12px 12px 0 var(--red);
+  transform: rotate(-2.5deg);
+  animation: portraitIn 560ms var(--ease) backwards;
+}
+
+.portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+.portrait-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background-color: var(--red);
+  background-image: radial-gradient(circle, rgba(15, 15, 15, 0.45) 2px, transparent 2.6px);
+  background-size: 14px 14px;
+}
+
+.portrait-fallback span {
+  font-family: var(--font-p5);
+  font-size: 7rem;
+  line-height: 1;
+  color: var(--paper);
+  text-shadow: 7px 7px 0 var(--ink);
+  transform: rotate(-6deg);
+}
+
+.status {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: -14px auto 0;
+  padding: 5px 16px;
+  font-family: var(--font-p5);
+  font-size: 0.9rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: skewX(-10deg) rotate(-2deg);
+}
+
+.hero-info {
+  grid-area: info;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 16px;
+  align-items: flex-start;
+  gap: 18px;
 }
 
-.availability-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
-  border-radius: 9999px;
-  background: rgba(var(--char-rgb), 0.12);
-  border: 1px solid rgba(var(--char-rgb), 0.3);
-  font-size: 0.72rem;
-  color: rgba(244, 244, 252, 0.9);
-  text-align: center;
-}
-
-.badge-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--char-accent);
-  box-shadow: 0 0 8px var(--char-accent);
-}
-
-.hero-meta-row {
+.hero-meta {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 8px;
 }
 
-.hero-code {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: var(--char-accent);
+.ransom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font-family: var(--font-p5);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 400;
+  line-height: 1.05;
 }
 
-.hero-class {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  padding: 3px 10px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(226, 226, 238, 0.8);
+.word {
+  display: flex;
+  gap: 4px;
 }
 
-.hero-name {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 2.85rem);
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  color: #ffffff;
-  line-height: 1.1;
+.ltr {
+  --r: -3deg;
+  display: inline-block;
+  padding: 0.04em 0.12em 0;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.7);
+  transform: rotate(var(--r));
+  animation: letterDrop 520ms cubic-bezier(0.22, 1.4, 0.36, 1) backwards;
+  animation-delay: calc(80ms + var(--i) * 30ms);
+}
+
+.ltr:nth-child(3n + 2) {
+  --r: 3deg;
+  color: var(--paper);
+  background: var(--red);
+}
+
+.ltr:nth-child(3n + 3) {
+  --r: -1.5deg;
+  color: var(--paper);
+  background: var(--ink);
+  outline: 2px solid var(--paper);
 }
 
 .hero-role {
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--char-accent);
-  margin-top: 4px;
-  margin-bottom: 14px;
+  padding: 0.12em 0.8em 0.06em;
+  font-family: var(--font-p5);
+  font-size: clamp(1.05rem, 2.2vw, 1.5rem);
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 6px 6px 0 var(--red);
+  transform: skewX(-10deg) rotate(-1deg);
+}
+
+.hero-about {
+  grid-area: about;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .hero-headline {
-  font-size: 1.05rem;
-  font-weight: 500;
-  color: rgba(244, 244, 252, 0.94);
-  margin-bottom: 10px;
-}
-
-.hero-bio-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.hero-bio-stack .hero-bio {
-  margin-bottom: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--paper);
+  border-left: 4px solid var(--red);
+  padding-left: 12px;
 }
 
 .hero-bio {
   font-size: 0.9rem;
-  line-height: 1.7;
-  color: rgba(212, 212, 224, 0.72);
-  margin-bottom: 20px;
+  line-height: 1.75;
+  color: var(--paper-dim);
 }
 
 .about-details {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 14px;
+  margin-top: 4px;
 }
 
-.detail-pill {
-  padding: 9px 14px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.about-detail {
+  padding: 8px 14px;
+  background: var(--paper);
+  color: var(--ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+  padding-right: 22px;
 }
 
-.detail-label {
-  font-size: 0.68rem;
-  text-transform: uppercase;
+.about-detail dt {
+  font-family: var(--font-p5);
+  font-size: 0.78rem;
   letter-spacing: 0.1em;
-  color: rgba(161, 161, 178, 0.65);
+  text-transform: uppercase;
+  color: var(--red);
 }
 
-.detail-value {
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: rgba(244, 244, 252, 0.92);
+.about-detail dd {
+  font-size: 0.84rem;
+  font-weight: 700;
 }
 
-/* Section headings */
-.section-heading {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.section-index {
-  font-family: var(--font-display);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  color: var(--char-accent);
-}
-
-.section-heading h2 {
-  font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  color: #ffffff;
-}
-
-/* Timeline */
+/* ---- cards --------------------------------------------------------------- */
 .timeline-list {
   display: grid;
-  gap: 16px;
+  gap: 28px;
+}
+
+.two-column {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px 26px;
 }
 
 .timeline-header {
@@ -727,252 +718,222 @@ defineExpose({ scrollToSection })
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
-.timeline-header h3 {
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: #ffffff;
+.card-title {
+  font-family: var(--font-p5);
+  font-size: 1.35rem;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  color: var(--paper);
 }
 
 .org-name {
-  font-size: 0.85rem;
-  color: var(--char-accent);
   margin-top: 2px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--red-text);
 }
 
 .timeline-badges {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-}
-
-.type-badge {
-  font-size: 0.72rem;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: rgba(226, 226, 238, 0.8);
-}
-
-.period-badge {
-  font-size: 0.74rem;
-  padding: 4px 11px;
-  border-radius: 9999px;
-  background: rgba(var(--char-rgb), 0.12);
-  border: 1px solid rgba(var(--char-rgb), 0.25);
-  color: rgba(244, 244, 252, 0.86);
+  gap: 10px;
 }
 
 .card-desc {
   font-size: 0.88rem;
-  line-height: 1.65;
-  color: rgba(212, 212, 224, 0.72);
+  line-height: 1.7;
+  color: var(--paper-dim);
 }
 
-/* Projects */
-.projects-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+.card-action-row {
+  display: flex;
+  margin-top: 18px;
 }
 
-.project-card {
+.detail-arrow {
+  font-size: 0.7rem;
+  transition: transform 180ms var(--ease);
+}
+
+.view-details-btn:hover .detail-arrow {
+  transform: translateX(4px);
+}
+
+.lift-card {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  transition: border-color 0.25s ease, transform 0.25s ease;
+  transition:
+    transform 220ms var(--ease),
+    box-shadow 220ms var(--ease);
 }
 
-.project-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(var(--char-rgb), 0.45);
+.lift-card:hover {
+  transform: translate(-4px, -4px);
+  box-shadow: 12px 12px 0 var(--red);
 }
 
 .project-category {
   font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--char-accent);
-}
-
-.project-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #ffffff;
+  color: var(--red-text);
 }
 
 .project-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin-top: auto;
   padding-top: 8px;
 }
 
-.tech-tag {
-  font-size: 0.72rem;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(226, 226, 238, 0.8);
+.lift-card .card-action-row {
+  margin-top: 10px;
 }
 
-/* Skills */
-.skills-groups-wrap {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-
-.skill-group-column {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
+/* ---- skills -------------------------------------------------------------- */
 .skill-group-heading {
-  font-family: var(--font-display);
-  font-size: 1.08rem;
-  font-weight: 600;
-  color: #ffffff;
-  padding-bottom: 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  width: fit-content;
+  margin-bottom: 20px;
+  padding: 2px 14px 0;
+  font-family: var(--font-p5);
+  font-size: 1.15rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--red);
+  transform: skewX(-10deg);
 }
 
 .skill-category-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.skill-category-block {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
+  gap: 20px;
 }
 
 .skill-category-title {
+  margin-bottom: 10px;
   font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--char-accent);
+  color: var(--red-text);
 }
 
-.skill-pill-grid {
+.skill-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
-
-.skill-pill-item {
-  font-size: 0.78rem;
-  padding: 6px 12px;
-  border-radius: 9999px;
-  background: rgba(var(--char-rgb), 0.1);
-  border: 1px solid rgba(var(--char-rgb), 0.26);
-  color: rgba(244, 244, 252, 0.9);
-  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-}
-
-.skill-pill-item.soft {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.12);
-}
-
-.skill-pill-item:hover {
-  transform: translateY(-2px);
-  border-color: rgba(var(--char-rgb), 0.6);
-  background: rgba(var(--char-rgb), 0.2);
+  gap: 9px;
 }
 
 .skills-panel {
   display: grid;
-  gap: 16px;
-}
-
-.skill-bar-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  gap: 20px;
 }
 
 .skill-bar-header {
   display: flex;
   justify-content: space-between;
-  font-size: 0.85rem;
+  gap: 12px;
+  margin-bottom: 7px;
 }
 
 .skill-bar-name {
-  color: rgba(244, 244, 252, 0.92);
-  font-weight: 500;
+  font-size: 0.88rem;
+  font-weight: 700;
 }
 
 .skill-bar-pct {
-  color: var(--char-accent);
-  font-weight: 600;
+  font-family: var(--font-p5);
+  letter-spacing: 0.05em;
+  color: var(--red-text);
 }
 
 .skill-bar-track {
-  height: 7px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.07);
-  overflow: hidden;
+  height: 14px;
+  padding: 2px;
+  border: 2px solid var(--paper);
+  transform: skewX(-18deg);
 }
 
 .skill-bar-fill {
   height: 100%;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, var(--char-secondary), var(--char-accent));
-  box-shadow: 0 0 14px rgba(var(--char-rgb), 0.45);
+  background: repeating-linear-gradient(-60deg, var(--red) 0 10px, #ff2b3b 10px 14px);
 }
 
-/* Contact */
+/* ---- certificates -------------------------------------------------------- */
+.certificate-card {
+  align-items: center;
+  text-align: center;
+}
+
+.cert-thumb-wrap {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.cert-issuer {
+  max-width: 340px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--paper-dim);
+}
+
+.cert-year {
+  margin-bottom: 8px;
+}
+
+.cert-btn {
+  margin-top: auto;
+}
+
+/* ---- contact ------------------------------------------------------------- */
 .contact-grid {
   display: grid;
   grid-template-columns: 1fr 1.2fr;
-  gap: 18px;
+  align-items: start;
+  gap: 30px 26px;
 }
 
-.contact-info-card h3 {
-  font-size: 1.15rem;
-  color: #ffffff;
+.contact-title {
   margin-bottom: 10px;
+  font-family: var(--font-p5);
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .contact-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 20px;
+  gap: 16px 14px;
+  margin-top: 22px;
 }
 
-.contact-link-pill {
-  padding: 8px 14px;
-  border-radius: 9999px;
-  background: rgba(var(--char-rgb), 0.14);
-  border: 1px solid rgba(var(--char-rgb), 0.32);
-  font-size: 0.78rem;
-  color: #ffffff;
-  transition: background 0.25s ease, transform 0.25s ease;
-}
-
-.contact-link-pill:hover {
-  background: rgba(var(--char-rgb), 0.28);
-  transform: translateY(-2px);
+/* an address stays as typed, and may wrap on narrow screens */
+.contact-link.email {
+  max-width: 100%;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  overflow-wrap: anywhere;
 }
 
 .contact-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .form-row {
@@ -982,158 +943,137 @@ defineExpose({ scrollToSection })
 }
 
 .form-row label {
-  font-size: 0.75rem;
-  color: rgba(212, 212, 224, 0.72);
-  letter-spacing: 0.04em;
+  font-family: var(--font-p5);
+  font-size: 0.9rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .form-row input,
 .form-row textarea {
+  width: 100%;
   padding: 10px 13px;
-  border-radius: 12px;
-  background: rgba(6, 4, 12, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 0.85rem;
-  color: #ffffff;
-  transition: border-color 0.25s ease;
+  border: 2px solid var(--paper);
+  border-radius: 0;
+  background: var(--paper);
+  font-size: 0.88rem;
+  color: var(--ink);
+  resize: vertical;
+}
+
+.form-row input::placeholder,
+.form-row textarea::placeholder {
+  color: #5c5c5c;
 }
 
 .form-row input:focus,
 .form-row textarea:focus {
-  outline: none;
-  border-color: var(--char-accent);
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
 }
 
 .submit-btn {
   align-self: flex-start;
-  padding: 10px 24px;
-  border-radius: 9999px;
-  background: rgba(var(--char-rgb), 0.22);
-  border: 1px solid rgba(var(--char-rgb), 0.65);
-  color: #ffffff;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
-}
-
-.submit-btn:hover {
-  background: rgba(var(--char-rgb), 0.36);
-  box-shadow: 0 0 22px rgba(var(--char-rgb), 0.35);
-  transform: translateY(-1px);
 }
 
 .sent-toast {
-  font-size: 0.8rem;
-  color: #d8b4fe;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: var(--red);
 }
 
-.card-action-row {
-  margin-top: 14px;
-  display: flex;
-  justify-content: flex-start;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-.view-details-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 18px;
-  border-radius: 9999px;
-  background: rgba(16, 12, 24, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: rgba(244, 244, 252, 0.92);
-  transition: all 0.25s ease;
+/* ---- entrance (transform + opacity only) --------------------------------- */
+@keyframes portraitIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50px) rotate(-10deg);
+  }
 }
 
-.view-details-btn:hover,
-.view-details-btn:focus-visible {
-  outline: none;
-  border-color: rgba(var(--char-rgb), 0.7);
-  background: rgba(var(--char-rgb), 0.2);
-  color: #ffffff;
-  box-shadow: 0 0 20px rgba(var(--char-rgb), 0.25);
-  transform: translateY(-1px);
+@keyframes letterDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-46px) rotate(calc(var(--r) - 20deg)) scale(1.2);
+  }
 }
 
-.detail-arrow {
-  width: 14px;
-  height: 14px;
-  transition: transform 0.25s ease;
-}
-
-.view-details-btn:hover .detail-arrow {
-  transform: translateX(3px);
-}
-
-/* Certificates section matching dark card design */
-.certificates-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-
-.certificate-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 26px 24px 24px;
-  transition: border-color 0.28s ease, transform 0.28s ease, box-shadow 0.28s ease;
-}
-
-.certificate-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(var(--char-rgb), 0.45);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.52);
-}
-
-.cert-thumb-wrap {
-  width: 100%;
-  margin-bottom: 20px;
-}
-
-.cert-title {
-  font-size: 1.08rem;
-  font-weight: 600;
-  color: #ffffff;
-  margin-bottom: 6px;
-}
-
-.cert-issuer {
-  font-size: 0.85rem;
-  line-height: 1.45;
-  color: rgba(180, 180, 196, 0.74);
-  max-width: 340px;
-}
-
-.cert-year {
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: rgba(226, 226, 238, 0.86);
-  margin-top: 6px;
-  margin-bottom: 18px;
-}
-
-.cert-btn {
-  margin-top: auto;
-  padding: 10px 24px;
-}
-
+/* ---- responsive ---------------------------------------------------------- */
 @media (max-width: 760px) {
-  .about-grid,
-  .projects-grid,
-  .certificates-grid,
-  .skills-groups-wrap,
-  .contact-grid {
-    grid-template-columns: 1fr;
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'visual'
+      'info'
+      'about';
+    grid-template-rows: auto;
   }
 
-  .about-avatar-col {
-    align-items: flex-start;
+  .hero-visual {
+    justify-self: center;
+    width: min(260px, 78%);
+  }
+
+  .hero-info {
+    align-items: center;
+    text-align: center;
+  }
+
+  .hero-meta,
+  .ransom {
+    justify-content: center;
+  }
+
+  .two-column,
+  .contact-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .portfolio-page {
+    padding: 88px 18px 80px;
+  }
+
+  /* all members on one row */
+  .quick-roster {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .roster-chip {
+    min-width: 0;
+    padding-inline: 4px;
+    font-size: 0.85rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait,
+  .ltr {
+    animation: none;
+  }
+
+  .lift-card,
+  .detail-arrow {
+    transition: none;
+  }
+
+  .lift-card:hover {
+    transform: none;
   }
 }
 </style>
