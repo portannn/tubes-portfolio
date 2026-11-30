@@ -18,6 +18,8 @@ const props = defineProps({
 
 const DEFAULT_FOCUS = [50, 18]
 
+const emit = defineEmits(['enter'])
+
 // Interactive shards. box = position/size in % of the zone, poly = clip polygon in % of the box,
 // r = resting tilt (deg), es = emblem scale (fallback image), flip = silhouette facing,
 // focus = [x, y] object-position in % of the photo inside the shard (which part of the picture
@@ -27,7 +29,7 @@ const SHARDS = [
   { x: 0, y: 12, w: 46, h: 32, poly: '0 16%, 60% 0, 100% 36%, 74% 100%, 5% 86%', r: -3, es: 1.5, flip: 1, sil: 68, from: [-90, -60] },
   { x: 43, y: 9, w: 38, h: 42, poly: '22% 0, 100% 13%, 87% 69%, 51% 100%, 0 45%', r: 2.5, es: 1.45, flip: -1, sil: 74, from: [70, -90] },
   { x: 16, y: 55, w: 44, h: 39, poly: '0 36%, 55% 0, 100% 42%, 81% 100%, 13% 83%', r: -2, es: 1.5, flip: 1, sil: 64, from: [-20, 100] },
-  { x: 64, y: 24, w: 36, h: 64, poly: '32% 0, 100% 10%, 100% 100%, 20% 92%, 0 30%', r: 3, es: 1.85, flip: -1, sil: 104, focus: [36, 22], from: [100, 10] },
+  { x: 64, y: 24, w: 36, h: 64, poly: '32% 0, 100% 10%, 100% 100%, 20% 92%, 0 30%', r: 3, es: 1.85, flip: -1, sil: 104, from: [100, 10] },
 ]
 
 // Decorative fragments between the shards (not interactive).
@@ -79,12 +81,24 @@ function fragStyle(f, k) {
   }
 }
 
-const { openIndex, photoFailed, hasPhoto, onTileEnter, onTileLeave, onTileFocus, onTileBlur, onTileClick } =
-  useRevealGrid()
+const {
+  openIndex,
+  photoFailed,
+  silhouetteFailed,
+  photoUrl,
+  hasPhoto,
+  silhouetteUrl,
+  hasSilhouette,
+  onTileEnter,
+  onTileLeave,
+  onTileFocus,
+  onTileBlur,
+  onTileClick,
+} = useRevealGrid(() => emit('enter'))
 
 // ---- silhouettes taken from the real pictures ---------------------------------------
-// A character with a photo gets a silhouette with the shape of that photo's figure. Without a
-// photo, or when the figure cannot be separated from the background, the generic bust is used.
+// A character with a pre-extracted silhouetteUrl uses it directly; otherwise buildSilhouette
+// derives a silhouette from the photo at runtime, falling back to the generic bust if needed.
 const silhouettes = reactive({})
 
 function silStyle(sil) {
@@ -93,8 +107,9 @@ function silStyle(sil) {
 
 onMounted(() => {
   for (const character of props.characters) {
-    if (!character.avatarUrl) continue
-    buildSilhouette(character.avatarUrl).then((sil) => {
+    const src = photoUrl(character)
+    if (hasSilhouette(character) || !src) continue
+    buildSilhouette(src).then((sil) => {
       if (sil) silhouettes[character.id] = sil
     })
   }
@@ -124,18 +139,28 @@ onBeforeUnmount(() => {
         @pointerleave="onTileLeave(i, $event)"
         @focus="onTileFocus(i, $event)"
         @blur="onTileBlur(i)"
-        @click="onTileClick(i, $event)"
+        @click="onTileClick(i)"
       >
         <span class="s-body">
           <!-- idle: silhouette + question mark -->
           <span class="mystery" aria-hidden="true">
             <span class="halftone"></span>
+            <template v-if="hasSilhouette(character)">
+              <img
+                class="sil-photo"
+                :src="silhouetteUrl(character)"
+                :alt="''"
+                draggable="false"
+                @error="silhouetteFailed[character.id] = true"
+              />
+              <span class="q q-photo">?</span>
+            </template>
+
             <!-- the figure of the real picture, placed exactly like the photo is when it is revealed -->
-            <span v-if="silhouettes[character.id]" class="sil-fit" :style="silStyle(silhouettes[character.id])">
+            <span v-else-if="silhouettes[character.id]" class="sil-fit" :style="silStyle(silhouettes[character.id])">
               <img class="sil-img" :src="silhouettes[character.id].src" alt="" draggable="false" />
               <span class="q">?</span>
             </span>
-
             <span v-else class="sil-wrap">
               <!-- contour first, ink fill on top: only the outer outline is drawn -->
               <svg class="sil" viewBox="0 0 120 140" focusable="false">
@@ -156,20 +181,18 @@ onBeforeUnmount(() => {
 
           <!-- hover: just the picture, no text. Uses avatarUrl; the emblem stands in until a photo is set. -->
           <span class="reveal" aria-hidden="true">
+            <span class="r-glow"></span>
             <img
               v-if="hasPhoto(character)"
               class="r-photo"
-              :src="character.avatarUrl"
+              :src="photoUrl(character)"
               :alt="''"
               draggable="false"
               @error="photoFailed[character.id] = true"
             />
-            <template v-else>
-              <span class="r-glow"></span>
-              <span class="r-emblem">
-                <CharacterAvatar :character="character" size="md" />
-              </span>
-            </template>
+            <span v-else class="r-emblem">
+              <CharacterAvatar :character="character" size="md" />
+            </span>
           </span>
         </span>
       </button>
@@ -357,6 +380,21 @@ onBeforeUnmount(() => {
   fill: var(--ink);
 }
 
+.sil-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  user-select: none;
+  filter:
+    drop-shadow(2px 0 0 var(--paper))
+    drop-shadow(-2px 0 0 var(--paper))
+    drop-shadow(0 2px 0 var(--paper))
+    drop-shadow(0 -2px 0 var(--paper));
+}
+
 .q {
   position: absolute;
   left: 50%;
@@ -369,6 +407,10 @@ onBeforeUnmount(() => {
   transform: translate(-50%, -50%) rotate(-6deg);
   animation: qPulse 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
   animation-delay: calc(var(--i) * -0.55s);
+}
+
+.q-photo {
+  top: 30%;
 }
 
 .shard-slot.is-open .mystery {

@@ -674,78 +674,219 @@ export const CHARACTERS = [
     id: 'seto',
     code: '04',
     name: 'Seto',
-    role: 'UI/UX & Creative Dev',
-    classTitle: 'Visual Artisan',
-    tagline: 'Shaping atmospheric aesthetics, typography, and intuitive product flows.',
+    fullName: 'Seto Romie Dharmansyah',
+    role: 'Full-Stack Web & Mobile Developer',
+    classTitle: 'Full-Stack Architect',
+    tagline:
+      'Engineering dynamic, responsive, and client-centric web and cross-platform applications.',
     accentHex: '#c084fc',
     secondaryHex: '#db2777',
     accentRgb: '192, 132, 252',
-    avatarUrl: '/team/placeholder-joker.png',
+    avatarUrl: '/avatars/seto-formal.jpg',
+    teaserAvatarUrl: '/avatars/seto-phantom.png',
+    silhouetteUrl: '/avatars/seto-silhouette.png?v=2',
     stats: [
-      { label: 'UI/UX', value: 96 },
-      { label: 'Frontend', value: 88 },
-      { label: 'Branding', value: 92 },
+      { label: 'Full-Stack Web', value: 93 },
+      { label: 'REST API & DB', value: 91 },
+      { label: 'Mobile & UI/UX', value: 88 },
     ],
-    topSkills: ['Figma', 'Vue.js', 'Design Systems', 'SVG Art'],
+    topSkills: ['Laravel', 'Next.js', 'Node.js', 'Flutter'],
     about: {
-      headline: 'Blending editorial typography, dark-mode atmospheres, and human-centered UX.',
-      bio: 'A creative developer and UI/UX designer passionate about visual storytelling, clean grid balance, and memorable user journeys. Translates Figma concepts straight into crisp, accessible Vue components.',
-      location: 'Indonesia',
-      status: 'Available for Design & Code',
-      focus: 'UI/UX Design & Creative Dev',
+      headline: 'Building scalable full-stack solutions from technical requirements to deployment.',
+      paragraphs: [
+        'Passionate Web Developer and Information Systems student at Telkom University Jakarta with practical experience in engineering dynamic, responsive, and client-centric web applications. Experienced in developing full-stack web solutions from initial technical requirements to deployment, ensuring scalable database structures and clean interface design.',
+        'Skilled in modern web and cross-platform technologies including Laravel, Next.js, Node.js, Flutter, and relational database management (MySQL / SQL). Demonstrates strong analytical thinking, collaborative teamwork, and proactive technical problem-solving to overcome complex development hurdles and build impactful digital experiences.',
+        'Interests span Web App Development, Mobile App Development, and Game Development, alongside creative pursuits in Photography & Visual Arts, Literature & Storytelling, and Movies.',
+      ],
+      location: 'Jakarta, Indonesia',
+      status: 'Open for Opportunities',
+      focus: 'Full-Stack Web, Mobile & REST APIs',
     },
     experience: [
       {
-        period: '2025 — Present',
-        title: 'Product Designer & Creative Dev',
-        organization: 'Tubes Portfolio Collective',
+        id: 'andal-rancang-intern',
+        period: 'Jan 2022 - May 2022',
+        type: 'Practical Work Experience (PWE) / Internship',
+        title: 'Web Developer',
+        organization: 'Andal Rancang Multi Solusi',
         description:
-          'Crafted the obsidian-aurora visual direction, character emblem illustrations, and spacing/typography scale.',
-      },
-      {
-        period: '2024 — 2025',
-        title: 'UI/UX Designer',
-        organization: 'Campus Tech Community',
-        description:
-          'Led user research, wireframing, and high-fidelity prototyping for student event portals and mobile apps.',
+          'Specialized in the end-to-end development of dynamic web solutions meticulously aligned with client needs and technical specifications within a cross-functional development team.',
+        tools: ['Web Development', 'HTML & CSS', 'JavaScript', 'PHP & SQL', 'Team Collaboration'],
+        details: [
+          {
+            heading: 'Overview',
+            paragraphs: [
+              'Completed Practical Work Experience (PWE) / Internship as a Web Developer at Andal Rancang Multi Solusi from January 2022 to May 2022. Specialized in building dynamic web solutions carefully tailored to client requirements and technical specifications.',
+            ],
+          },
+          {
+            heading: 'Responsibilities & Engineering Workflow',
+            paragraphs: [
+              '• End-to-End Web Development: Contributed across requirement alignment, feature implementation, testing, and deployment of dynamic web applications.',
+              '• Cross-Functional Collaboration: Worked alongside a cross-functional development team to deliver maintainable code, validate functionality, and meet technical objectives.',
+            ],
+          },
+          {
+            heading: 'Professional & Analytical Growth',
+            paragraphs: [
+              'Strengthened professional communication, sharp critical thinking, proactive technical problem-solving, and rigorous time management throughout real-world project delivery cycles.',
+            ],
+          },
+        ],
       },
     ],
     education: [
       {
-        period: '2023 — Present',
-        degree: 'Bachelor of Informatics / Computer Science',
-        institution: 'University Informatics Program',
-        highlights: 'Concentrating on Interaction Design, Visual Computing, and Frontend Craft.',
+        period: '2023 – 2027',
+        type: 'University',
+        degree: 'Information Systems',
+        institution: 'Telkom University Jakarta',
+        highlights:
+          'Studying Information Systems with a strong focus on web application development, database management, software engineering, and business process integration. Actively applying software development practices, optimizing relational database architectures, and engineering robust web systems to solve real-world problems.',
       },
     ],
     projects: [
       {
-        title: 'Obsidian Editorial System',
-        category: 'Brand & UI System',
+        id: 'car-dealer-marketplace',
+        title: 'Car Dealer Marketplace',
+        category: 'Full-Stack Automotive Platform',
+        period: '2025',
+        role: 'Full-Stack Developer',
         description:
-          'Comprehensive dark-theme design tokens, glassmorphic elevations, and modular SVG iconography set.',
-        tech: ['Figma', 'Design Tokens', 'SVG'],
-        link: '#projects',
+          'Full-stack automotive marketplace architected with a Laravel 12 REST API backend and Next.js 16 (TypeScript) frontend, featuring vehicle inventory CRUD, sales transaction processing, and NHTSA API integration.',
+        tech: ['Laravel 12', 'Next.js 16', 'TypeScript', 'Laravel Sanctum', 'Tailwind CSS', 'MySQL'],
+        link: 'https://github.com/XetoND/Car-Marketplace',
+        details: [
+          {
+            heading: 'Overview',
+            paragraphs: [
+              'Car Dealer Marketplace is a full-stack automotive marketplace platform split into a Laravel 12 REST API backend (PHP 8.2, Laravel Sanctum, Laravel Reverb, MySQL/SQLite) and a Next.js 16 / React 19 / TypeScript frontend styled with Tailwind CSS.',
+              'Repository: https://github.com/XetoND/Car-Marketplace',
+            ],
+          },
+          {
+            heading: 'Authentication & API Security',
+            paragraphs: [
+              '• Public & Protected Endpoints: Exposes public browsing routes (/api/register, /api/login, /api/mobils, /api/mobils/{id}) while protecting management and transaction routes behind Laravel Sanctum Bearer token authentication (auth:sanctum).',
+              '• Authorization & Validation: Enforces server-side input validation and owner_id ownership checks on vehicle updates and deletions so sellers can only modify their own listings.',
+            ],
+          },
+          {
+            heading: 'Vehicle Inventory Management (CRUD)',
+            paragraphs: [
+              '• Dynamic Catalog & Filtering: MobilController supports multi-parameter filtering by search query, merk (brand), tahun (year), and lokasi (location) across available and booked listings.',
+              '• Listing Lifecycle & Media Storage: Handles vehicle image uploads (up to 5 MB via Laravel public disk storage) and full CRUD flows across frontend routes (/mobil, /jual, /edit, /dashboard).',
+            ],
+          },
+          {
+            heading: 'Sales Transactions & Admin Workflow',
+            paragraphs: [
+              '• Atomic Purchase Processing: TransaksiController uses database transactions (DB::beginTransaction / commit / rollBack) to create sales orders with a 5% admin fee, update vehicle status to booked, and prevent self-purchase.',
+              '• Admin Confirmation & Stats: Provides protected admin endpoints (/api/admin/transaksi, /api/admin/transaksi/{id}/confirm, /api/admin/stats) to review and confirm pending transactions.',
+            ],
+          },
+          {
+            heading: 'NHTSA External API Integration',
+            paragraphs: [
+              '• Real-Time Vehicle Data & Caching: NhtsaController fetches vehicle makes and models from the external NHTSA vPIC API (/api/brands, /api/models/{brand}) and caches responses in local brand_cache and model_cache database tables for faster subsequent lookups.',
+            ],
+          },
+        ],
       },
       {
-        title: 'Persona Interactive Showcase',
-        category: 'Creative Web',
+        id: 'gymbro',
+        title: 'GymBro',
+        category: 'Cross-Platform Fitness & Workout Tracker',
+        period: '2026',
+        role: 'Backend & Mobile App Developer',
         description:
-          'Responsive portfolio template allowing teams to present individual character cards inside one cohesive visual universe.',
-        tech: ['Vue 3', 'CSS Grid', 'Typography'],
-        link: '#projects',
+          'Cross-platform fitness and workout tracking application featuring a Node.js (Express 5) + MySQL REST API paired with a Flutter mobile client, MET-based calorie estimation, progress history, and an admin management suite.',
+        tech: ['Node.js', 'Express 5', 'MySQL', 'Flutter', 'JWT Auth', 'Cloudinary'],
+        link: 'https://github.com/portannn/gymbro-personal',
+        details: [
+          {
+            heading: 'Overview',
+            paragraphs: [
+              'GymBro is a cross-platform fitness and workout tracking application built with a Node.js (Express 5) and MySQL REST API backend (using mysql2, bcrypt, jsonwebtoken, multer, and Cloudinary) paired with a Flutter mobile client powered by Provider state management and secure token storage.',
+              'Repository: https://github.com/portannn/gymbro-personal',
+            ],
+          },
+          {
+            heading: 'Authentication & Personalized Onboarding',
+            paragraphs: [
+              '• Secure JWT Auth: Supports user registration and login (/api/auth/register, /api/auth/login) with bcrypt password hashing and persistent token storage on Flutter via flutter_secure_storage.',
+              '• Onboarding & Profile Management: Guides new users through onboarding (GET/PUT /api/users/profile) to record gender, fitness goals, current body weight, and target weight.',
+            ],
+          },
+          {
+            heading: 'Workout Catalog & MET-Based Calorie Engine',
+            paragraphs: [
+              '• Exercise & Workout Catalogue: Serves structured exercise libraries and workout programs (/api/exercises, /api/workouts, /api/workouts/:id/exercises) alongside post-workout summary screens.',
+              '• MET Calorie Calculation: Implements POST /api/calories/calculate guarded by verifyToken and validateCaloriePayload middleware, averaging exercise met_value records in a workout and combining them with the user weight using duration × (MET × 3.5 × weight_kg) / 200.',
+            ],
+          },
+          {
+            heading: 'History & Weight Progress Tracking',
+            paragraphs: [
+              '• Paginated Workout Logs: GET and POST /api/users/history record completed sessions and return user-scoped chronological history with server-side pagination.',
+              '• Weight Progression: Dedicated weight logging endpoints and Flutter tracking views allow users to monitor body weight trends against their target goals.',
+            ],
+          },
+          {
+            heading: 'Admin Management & Media Pipeline',
+            paragraphs: [
+              '• Role-Based Admin CRUD: Protects /api/admin routes with JWT verification and role checks (requireAdmin) for managing users, workout programs, workout-exercise mappings, exercises, and supplement products.',
+              '• Cloudinary Media Upload: Supports multipart exercise media uploads (/api/admin/exercises/:id/media) via Multer and Cloudinary with automatic temporary file cleanup.',
+            ],
+          },
+        ],
       },
     ],
-    skills: [
-      { name: 'UI/UX & Product Design', level: 96 },
-      { name: 'Figma & Design Systems', level: 95 },
-      { name: 'HTML / CSS / Vue Templates', level: 89 },
-      { name: 'SVG Illustration & Visuals', level: 92 },
-      { name: 'Usability Testing', level: 86 },
-    ],
+    skillGroups: {
+      hard: [
+        {
+          category: 'Frontend & Mobile',
+          items: ['Next.js', 'Flutter', 'JavaScript', 'HTML & CSS', 'Responsive UI/UX Design'],
+        },
+        {
+          category: 'Backend & Database',
+          items: [
+            'Laravel',
+            'Node.js (REST API)',
+            'PHP',
+            'Relational Database Management (MySQL / SQL)',
+            'Laravel Sanctum & API Authentication',
+          ],
+        },
+        {
+          category: 'Tools & Integration',
+          items: [
+            'Git / Version Control',
+            'Axios / Third-Party API Integration (NHTSA)',
+            'Postman (API Testing)',
+            'Web Design',
+          ],
+        },
+      ],
+      soft: [
+        {
+          category: 'Interpersonal',
+          items: ['Teamwork & Collaboration', 'Effective Communication', 'Active Listening'],
+        },
+        {
+          category: 'Self-Management',
+          items: [
+            'Critical Thinking',
+            'Problem Solving',
+            'Time Management',
+            'Adaptability & Continuous Learning',
+          ],
+        },
+      ],
+    },
     contact: {
       email: 'seto@portfolio.dev',
-      github: 'https://github.com',
+      github: 'https://github.com/XetoND',
       linkedin: 'https://linkedin.com',
     },
   },

@@ -7,9 +7,9 @@ import ShardsGrid from './welcome/ShardsGrid.vue'
 const emit = defineEmits(['enter'])
 
 // ---- team grid layout ---------------------------------------------------------
-// 'shards'  = four irregular glass-shard panels around a shattered red centre (default)
-// 'columns' = four slanted full-height columns drawn on the background
-// Switch by changing DEFAULT_LAYOUT, passing the `layout` prop, or opening the site with ?layout=columns
+// 'shards'  = four irregular glass-shard panels around a shattered red centre
+// 'columns' = four slanted full-height columns drawn on the background (default)
+// Switch by changing DEFAULT_LAYOUT, passing the `layout` prop, or opening the site with ?layout=shards
 const DEFAULT_LAYOUT = 'shards'
 const LAYOUTS = { shards: ShardsGrid, columns: ColumnsGrid }
 
@@ -46,12 +46,6 @@ function handleEnter() {
   emit('enter')
 }
 
-function handleStageClick() {
-  const selection = window.getSelection()?.toString()
-  if (selection) return
-  handleEnter()
-}
-
 function handleKeydown(event) {
   if (event.key === 'Enter' && document.activeElement === document.body) {
     handleEnter()
@@ -68,7 +62,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="welcome-section" aria-label="Welcome screen" @click="handleStageClick">
+  <section class="welcome-section" aria-label="Welcome screen">
     <div class="welcome-content">
 
       <h1 class="welcome-title">
@@ -89,7 +83,7 @@ onUnmounted(() => {
       </p>
 
       <div class="enter-action">
-        <button type="button" class="start-btn" @click.stop="handleEnter">
+        <button type="button" class="start-btn" @click="handleEnter">
           <span class="start-label">PRESS START</span>
           <span class="key" aria-hidden="true">ENTER</span>
         </button>
@@ -97,7 +91,7 @@ onUnmounted(() => {
     </div>
 
     <!-- The team grid. Two layouts are available; see DEFAULT_LAYOUT. -->
-    <component :is="GridComponent" :characters="CHARACTERS" />
+    <component :is="GridComponent" :characters="CHARACTERS" @enter="handleEnter" />
   </section>
 </template>
 
