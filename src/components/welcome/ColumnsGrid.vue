@@ -11,6 +11,8 @@ defineProps({
   characters: { type: Array, required: true },
 })
 
+const emit = defineEmits(['enter'])
+
 // Horizontal nudge of each silhouette inside its column, so the four don't stand in a rigid row
 const SIL_DX = [-18, 10, -8, 16]
 
@@ -18,8 +20,20 @@ function colStyle(i) {
   return { '--i': i, '--dx': `${SIL_DX[i % SIL_DX.length]}px` }
 }
 
-const { openIndex, photoFailed, hasPhoto, onTileEnter, onTileLeave, onTileFocus, onTileBlur, onTileClick } =
-  useRevealGrid()
+const {
+  openIndex,
+  photoFailed,
+  silhouetteFailed,
+  photoUrl,
+  hasPhoto,
+  silhouetteUrl,
+  hasSilhouette,
+  onTileEnter,
+  onTileLeave,
+  onTileFocus,
+  onTileBlur,
+  onTileClick,
+} = useRevealGrid(() => emit('enter'))
 </script>
 
 <template>
@@ -36,13 +50,23 @@ const { openIndex, photoFailed, hasPhoto, onTileEnter, onTileLeave, onTileFocus,
       @pointerleave="onTileLeave(i, $event)"
       @focus="onTileFocus(i, $event)"
       @blur="onTileBlur(i)"
-      @click="onTileClick(i, $event)"
+      @click="onTileClick(i)"
     >
       <span class="col-inner">
         <!-- idle: silhouette + question mark -->
         <span class="mystery" aria-hidden="true">
           <span class="glow"></span>
-          <span class="sil-wrap">
+          <span v-if="hasSilhouette(character)" class="portrait-box">
+            <img
+              class="sil-photo"
+              :src="silhouetteUrl(character)"
+              :alt="''"
+              draggable="false"
+              @error="silhouetteFailed[character.id] = true"
+            />
+            <span class="q q-photo">?</span>
+          </span>
+          <span v-else class="sil-wrap">
             <!-- contour first, ink fill on top: only the outer outline is drawn -->
             <svg class="sil" viewBox="0 0 120 140" focusable="false">
               <g class="sil-edge">
@@ -62,21 +86,20 @@ const { openIndex, photoFailed, hasPhoto, onTileEnter, onTileLeave, onTileFocus,
 
         <!-- hover: just the picture, no text. Uses avatarUrl; the emblem stands in until a photo is set. -->
         <span class="reveal" aria-hidden="true">
-          <img
-            v-if="hasPhoto(character)"
-            class="r-photo"
-            :src="character.avatarUrl"
-            :alt="''"
-            draggable="false"
-            @error="photoFailed[character.id] = true"
-          />
-          <template v-else>
-            <span class="glow"></span>
-            <span class="r-emblem">
-              <CharacterAvatar :character="character" size="md" />
-            </span>
-</template>
-      </span>
+          <span class="glow"></span>
+          <span v-if="hasPhoto(character)" class="portrait-box">
+            <img
+              class="r-photo"
+              :src="photoUrl(character)"
+              :alt="''"
+              draggable="false"
+              @error="photoFailed[character.id] = true"
+            />
+          </span>
+          <span v-else class="r-emblem">
+            <CharacterAvatar :character="character" size="md" />
+          </span>
+        </span>
     </span>
   </button>
 </div>
@@ -215,6 +238,34 @@ const { openIndex, photoFailed, hasPhoto, onTileEnter, onTileLeave, onTileFocus,
   fill: var(--ink);
 }
 
+.portrait-box {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(var(--cw) * 1.78);
+  max-height: 92%;
+  margin-left: calc(-0.45 * var(--shift));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sil-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  user-select: none;
+  filter:
+    drop-shadow(2px 0 0 var(--paper))
+    drop-shadow(-2px 0 0 var(--paper))
+    drop-shadow(0 2px 0 var(--paper))
+    drop-shadow(0 -2px 0 var(--paper));
+}
+
 .q {
   position: absolute;
   left: 50%;
@@ -227,6 +278,10 @@ const { openIndex, photoFailed, hasPhoto, onTileEnter, onTileLeave, onTileFocus,
   transform: translate(-50%, -50%) rotate(-6deg);
   animation: qPulse 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
   animation-delay: calc(var(--i) * -0.55s);
+}
+
+.q-photo {
+  top: 29%;
 }
 
 /* hover: the picture only */
@@ -245,16 +300,14 @@ const { openIndex, photoFailed, hasPhoto, onTileEnter, onTileLeave, onTileFocus,
   transform: translateY(4%) scale(0.97);
 }
 
-/* fills the whole column; the top fades into the background so there is no hard frame */
+/* fills the shared portrait box identically to the silhouette */
 .r-photo {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 14%;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 16%);
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
   user-select: none;
 }
 

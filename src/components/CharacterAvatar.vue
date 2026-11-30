@@ -1,5 +1,7 @@
 <script setup>
-defineProps({
+import { computed, ref, watch } from 'vue'
+
+const props = defineProps({
   character: {
     type: Object,
     required: true,
@@ -8,6 +10,22 @@ defineProps({
     type: String,
     default: 'md', // 'sm' | 'md' | 'lg'
   },
+  preferTeaser: {
+    type: Boolean,
+    default: false,
+  },
+})
+
+const photoFailed = ref(false)
+
+const photoSrc = computed(() =>
+  props.preferTeaser
+    ? props.character.teaserAvatarUrl || props.character.avatarUrl
+    : props.character.avatarUrl
+)
+
+watch(photoSrc, () => {
+  photoFailed.value = false
 })
 </script>
 
@@ -23,10 +41,11 @@ defineProps({
   >
     <div class="avatar-ring" aria-hidden="true"></div>
     <img
-      v-if="character.avatarUrl"
-      :src="character.avatarUrl"
+      v-if="photoSrc && !photoFailed"
+      :src="photoSrc"
       :alt="character.name"
       class="avatar-photo"
+      @error="photoFailed = true"
     />
 
     <svg
@@ -226,5 +245,6 @@ defineProps({
   height: 84%;
   border-radius: 50%;
   object-fit: cover;
+  object-position: 50% 15%;
 }
 </style>
