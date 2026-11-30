@@ -1,10 +1,14 @@
 <script setup>
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { playSfx } from '../composables/useSfx'
 import { CHARACTERS } from '../data/characters'
+import { TEAM } from '../data/team'
+import FeaturedProjects from './FeaturedProjects.vue'
 import ColumnsGrid from './welcome/ColumnsGrid.vue'
 import ShardsGrid from './welcome/ShardsGrid.vue'
 
-const emit = defineEmits(['enter'])
+// `reading` = the featured projects are on screen (the background makes room for them)
+const emit = defineEmits(['enter', 'openProject', 'showAll', 'reading'])
 
 // ---- team grid layout ---------------------------------------------------------
 // 'shards'  = four irregular glass-shard panels around a shattered red centre
@@ -15,6 +19,8 @@ const LAYOUTS = { shards: ShardsGrid, columns: ColumnsGrid }
 
 const props = defineProps({
   layout: { type: String, default: '' },
+  // scroll position to return to, after coming back from a featured project
+  restoreScroll: { type: Number, default: null },
 })
 
 const queryLayout =
@@ -25,8 +31,15 @@ const GridComponent = computed(() => {
   return LAYOUTS[name] ?? LAYOUTS[DEFAULT_LAYOUT]
 })
 
-// Ransom-note lettering: per-letter tilt and vertical offset
-const TITLE = Array.from('WELCOME')
+// The team name as ransom-note lettering. Letters are grouped by word, so the name only
+// wraps between words; `i` runs across the whole name.
+let letterCount = 0
+const TITLE_WORDS = TEAM.name
+  .toUpperCase()
+  .split(/\s+/)
+  .map((word) => Array.from(word).map((char) => ({ char, i: letterCount++ })))
+
+// per-letter tilt and vertical offset
 const LETTER_STYLE = [
   { r: -4, y: 0 },
   { r: 3, y: -4 },
@@ -47,46 +60,110 @@ function handleEnter() {
 }
 
 function handleKeydown(event) {
-  if (event.key === 'Enter' && document.activeElement === document.body) {
+  // only while the title screen is in view, not while someone is reading the projects
+  if (
+    event.key === 'Enter' &&
+    document.activeElement === document.body &&
+    window.scrollY < window.innerHeight / 2
+  ) {
     handleEnter()
   }
 }
 
+// ---- featured projects below the title screen ------------------------------------
+const rootRef = ref(null)
+let observer = null
+
+function showProjects() {
+  playSfx('tab')
+  const section = rootRef.value?.querySelector('#featured-projects')
+  if (!section) return
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  section.scrollIntoView({ behavior: calm ? 'instant' : 'smooth', block: 'start' })
+  section.focus({ preventScroll: true })
+}
+
+function backToTop() {
+  playSfx('back')
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+  rootRef.value?.querySelector('.projects-btn')?.focus({ preventScroll: true })
+}
+
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
+
+  if (props.restoreScroll !== null) {
+    window.scrollTo({ top: props.restoreScroll, behavior: 'instant' })
+  }
+
+  // counts as "reading" once the section covers the lower 55% of the viewport
+  observer = new IntersectionObserver(
+    ([entry]) => emit('reading', entry.isIntersecting),
+    { rootMargin: '0px 0px -45% 0px' }
+  )
+  observer.observe(rootRef.value.querySelector('#featured-projects'))
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
+  observer?.disconnect()
 })
 </script>
 
 <template>
-  <section class="welcome-section" aria-label="Welcome screen">
-    <div class="welcome-content">
+  <div ref="rootRef" class="welcome-screen">
+    <section class="welcome-section" aria-label="Welcome screen">
+      <div class="welcome-content">
 
-      <h1 class="welcome-title">
-        <span class="sr-only">Welcome</span>
-        <span class="ransom" aria-hidden="true">
-          <span v-for="(letter, i) in TITLE" :key="i" class="ltr" :style="letterStyle(i)">
-            {{ letter }}
+        <h1 class="welcome-title">
+          <span class="sr-only">{{ TEAM.name }}</span>
+          <span class="ransom" aria-hidden="true">
+            <span v-for="(word, w) in TITLE_WORDS" :key="w" class="word">
+              <span
+                v-for="letter in word"
+                :key="letter.i"
+                class="ltr"
+                :class="`tone-${letter.i % 3}`"
+                :style="letterStyle(letter.i)"
+              >
+                {{ letter.char }}
+              </span>
+            </span>
           </span>
-        </span>
-      </h1>
+        </h1>
 
-      <p class="slab">developers save <em>THE WORLD.</em></p>
+        <p class="slab">developers save <em>THE WORLD.</em></p>
 
+        <p class="welcome-description">{{ TEAM.summary }}</p>
 
-      <div class="enter-action">
-        <button type="button" class="start-btn" @click="handleEnter">
-          <span class="key" aria-hidden="true">ENTER</span>
-        </button>
+        <div class="team-focus">
+          <h2 class="focus-label">Team Focus</h2>
+          <ul class="focus-list">
+            <li v-for="item in TEAM.focus" :key="item" class="p5-tag p5-tag--solid">{{ item }}</li>
+          </ul>
+        </div>
+
+        <div class="enter-action">
+          <button type="button" class="start-btn" @click="handleEnter">
+            <span class="key" aria-hidden="true">ENTER</span>
+          </button>
+          <button type="button" class="p5-btn projects-btn" @click="showProjects">
+            <span>Projects</span>
+            <span class="down" aria-hidden="true">▼</span>
+          </button>
+        </div>
       </div>
-    </div>
 
-    <!-- The team grid. Two layouts are available; see DEFAULT_LAYOUT. -->
-    <component :is="GridComponent" :characters="CHARACTERS" @enter="handleEnter" />
-  </section>
+      <!-- The team grid. Two layouts are available; see DEFAULT_LAYOUT. -->
+      <component :is="GridComponent" :characters="CHARACTERS" @enter="handleEnter" />
+    </section>
+
+    <FeaturedProjects
+      @open-project="(target) => emit('openProject', target)"
+      @show-all="emit('showAll')"
+      @back-to-top="backToTop"
+    />
+  </div>
 </template>
 
 <style scoped>
@@ -112,7 +189,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  max-width: 600px;
+  max-width: 540px; /* stops where the team grid begins */
   position: relative;
   z-index: 1; /* above the column layer */
 }
@@ -139,10 +216,16 @@ onUnmounted(() => {
 .ransom {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 14px 0.65em; /* the wide column gap keeps the words apart */
   font-family: var(--font-p5);
-  font-size: clamp(3rem, 7vw, 6rem);
-  line-height: 1;
+  font-size: clamp(2.2rem, 3.8vw, 3.5rem);
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.word {
+  display: flex;
+  gap: 5px;
 }
 
 .ltr {
@@ -154,15 +237,15 @@ onUnmounted(() => {
   transform: translateY(var(--y)) rotate(var(--r));
   /* drops in with a slight overshoot, staggered per letter */
   animation: letterDrop 560ms cubic-bezier(0.22, 1.4, 0.36, 1) backwards;
-  animation-delay: calc(160ms + var(--i) * 55ms);
+  animation-delay: calc(160ms + var(--i) * 32ms);
 }
 
-.ltr:nth-child(3n + 2) {
+.ltr.tone-1 {
   background: var(--red);
   color: var(--paper);
 }
 
-.ltr:nth-child(3n + 3) {
+.ltr.tone-2 {
   background: var(--ink);
   color: var(--paper);
   outline: 3px solid var(--paper);
@@ -188,7 +271,7 @@ onUnmounted(() => {
 }
 
 .welcome-description {
-  max-width: 520px;
+  max-width: 500px;
   padding: 12px 18px;
   font-size: clamp(0.86rem, 1.35vw, 0.94rem);
   line-height: 1.7;
@@ -198,9 +281,53 @@ onUnmounted(() => {
   animation: riseIn 520ms var(--ease) 700ms backwards;
 }
 
+.team-focus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  animation: riseIn 520ms var(--ease) 780ms backwards;
+}
+
+.focus-label {
+  padding: 2px 12px 0;
+  font-family: var(--font-p5);
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--paper);
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  transform: skewX(-10deg);
+}
+
+.focus-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+}
+
 /* ---- start button ------------------------------------------------------- */
 .enter-action {
   margin-top: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 22px;
+}
+
+.projects-btn {
+  padding-inline: 24px;
+  font-size: clamp(1.1rem, 1.7vw, 1.35rem);
+  animation: btnIn 520ms var(--ease) 960ms backwards;
+}
+
+.down {
+  font-size: 0.65em;
 }
 
 .start-btn {
@@ -358,9 +485,22 @@ onUnmounted(() => {
 }
 
 /* ---- responsive --------------------------------------------------------- */
-@media (max-width: 1100px) {
-  .welcome-content {
-    max-width: 540px;
+/* short laptop screens: tighten the text column so it stays within one view */
+@media (min-width: 901px) and (max-height: 760px) {
+  .welcome-title {
+    margin-bottom: 14px;
+  }
+
+  .slab {
+    margin-bottom: 14px;
+  }
+
+  .team-focus {
+    margin-top: 12px;
+  }
+
+  .enter-action {
+    margin-top: 20px;
   }
 }
 
@@ -376,7 +516,13 @@ onUnmounted(() => {
     text-align: center;
   }
 
-  .ransom {
+  .welcome-content {
+    max-width: 560px;
+  }
+
+  .ransom,
+  .team-focus,
+  .focus-list {
     justify-content: center;
   }
 
@@ -392,7 +538,9 @@ onUnmounted(() => {
   .ltr,
   .slab,
   .welcome-description,
+  .team-focus,
   .start-btn,
+  .projects-btn,
   .hint,
   .key,
   .start-btn::after {

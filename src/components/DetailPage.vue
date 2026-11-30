@@ -15,6 +15,11 @@ const props = defineProps({
     type: Number,
     required: true,
   },
+  // text of the back button; defaults to "Back to <member>"
+  backLabel: {
+    type: String,
+    default: '',
+  },
 })
 
 const emit = defineEmits(['back', 'navigateItem'])
@@ -118,7 +123,7 @@ onUnmounted(() => {
         <svg viewBox="0 0 20 20" fill="none" class="btn-icon" aria-hidden="true">
           <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2.4" />
         </svg>
-        <span>Back to {{ character.fullName || character.name }}</span>
+        <span>{{ backLabel || `Back to ${character.fullName || character.name}` }}</span>
       </button>
 
       <div class="kind-pill">{{ kindLabel }}</div>

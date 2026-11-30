@@ -244,6 +244,7 @@ export const CHARACTERS = [
         id: 'subsense',
         title: 'Subsense',
         category: 'TechSprint Innovation Cup 2026',
+        groups: ['UI/UX'],
         period: '2026',
         role: 'System Analyst & UI/UX Designer',
         description:
@@ -283,6 +284,7 @@ export const CHARACTERS = [
         id: 'edura',
         title: 'Edura',
         category: 'Mobile E-Learning Platform',
+        groups: ['Mobile', 'UI/UX'],
         period: '2025',
         role: 'UI/UX Designer & Product Concept',
         description:
@@ -317,6 +319,7 @@ export const CHARACTERS = [
         id: 'finoria',
         title: 'Finoria',
         category: 'Mobile Banking Application',
+        groups: ['Mobile', 'UI/UX'],
         period: '2025',
         role: 'UI/UX & System Flow Designer',
         description:
@@ -350,6 +353,7 @@ export const CHARACTERS = [
         id: 'qateringgo',
         title: 'QateringGo',
         category: 'Web Catering Marketplace',
+        groups: ['Web', 'UI/UX'],
         period: '2025',
         role: 'System Analyst & Web UI/UX Designer',
         description:
@@ -564,6 +568,7 @@ export const CHARACTERS = [
       {
         title: 'Kinetic Glass UI Kit',
         category: 'Design System',
+        groups: ['Web', 'UI/UX'],
         description:
           'Lightweight glassmorphic Vue component library featuring adaptive blur layers and zero-jank CSS transitions.',
         tech: ['Vue 3', 'CSS Variables', 'Motion'],
@@ -572,6 +577,7 @@ export const CHARACTERS = [
       {
         title: 'Aurora Audio Visualizer',
         category: 'Creative Coding',
+        groups: ['Web'],
         description:
           'Browser-based real-time waveform and ambient gradient generator driven by Web Audio API.',
         tech: ['JavaScript', 'Canvas', 'Web Audio'],
@@ -643,6 +649,7 @@ export const CHARACTERS = [
       {
         title: 'Sentinel Auth Gateway',
         category: 'Security & Backend',
+        groups: ['Backend'],
         description:
           'Stateless JWT & session gateway with rate limiting, audit logging, and clean service-to-service verification.',
         tech: ['Go', 'Redis', 'Docker'],
@@ -651,6 +658,7 @@ export const CHARACTERS = [
       {
         title: 'Pulse Metrics Collector',
         category: 'Observability Tool',
+        groups: ['Backend'],
         description:
           'Lightweight telemetry aggregator tracking API latency percentiles and service health checks in real time.',
         tech: ['Node.js', 'PostgreSQL', 'Vite'],
@@ -750,6 +758,7 @@ export const CHARACTERS = [
         id: 'car-dealer-marketplace',
         title: 'Car Dealer Marketplace',
         category: 'Full-Stack Automotive Platform',
+        groups: ['Web', 'Backend'],
         period: '2025',
         role: 'Full-Stack Developer',
         description:
@@ -797,6 +806,7 @@ export const CHARACTERS = [
         id: 'gymbro',
         title: 'GymBro',
         category: 'Cross-Platform Fitness & Workout Tracker',
+        groups: ['Mobile', 'Backend'],
         period: '2026',
         role: 'Backend & Mobile App Developer',
         description:

@@ -5,22 +5,27 @@ import CharacterPortfolio from './components/CharacterPortfolio.vue'
 import CharacterSelect from './components/CharacterSelect.vue'
 import DetailPage from './components/DetailPage.vue'
 import P5Background from './components/P5Background.vue'
+import ProjectShowcase from './components/ProjectShowcase.vue'
 import SfxToggle from './components/SfxToggle.vue'
 import TopNavbar from './components/TopNavbar.vue'
 import WelcomeScreen from './components/WelcomeScreen.vue'
 import { installSfx, playSfx } from './composables/useSfx'
 import { CHARACTERS } from './data/characters'
+import { TEAM } from './data/team'
 
-const viewMode = ref('welcome') // 'welcome' | 'select' | 'portfolio' | 'detail'
+const viewMode = ref('welcome') // 'welcome' | 'select' | 'projects' | 'portfolio' | 'detail'
 const selectedId = ref(null)
 const pendingSection = ref('')
 const activeSection = ref('about')
 const portfolioRef = ref(null)
+const welcomeReading = ref(false) // the welcome screen's featured projects are in view
+const returnScroll = ref(null) // where to scroll to after coming back from a project
 
 const detailState = reactive({
   kind: 'experience', // 'experience' | 'project' | 'certificate'
   index: 0,
   returnSection: 'experience',
+  origin: 'portfolio', // 'portfolio' | 'welcome' | 'projects': where "back" leads
 })
 
 const selectedCharacter = computed(
@@ -29,9 +34,11 @@ const selectedCharacter = computed(
 
 watchEffect(() => {
   if (viewMode.value === 'welcome') {
-    document.title = 'Portfolio — Welcome'
+    document.title = `${TEAM.name} — Portfolio`
   } else if (viewMode.value === 'select') {
     document.title = 'Portfolio — Select Your Character'
+  } else if (viewMode.value === 'projects') {
+    document.title = 'Portfolio — All Projects'
   } else if (viewMode.value === 'detail' && selectedCharacter.value) {
     const displayName = selectedCharacter.value.fullName || selectedCharacter.value.name
     document.title = `${displayName} — Details`
@@ -50,6 +57,8 @@ onUnmounted(() => removeSfx?.())
 function enterSelectScreen() {
   playSfx('start')
   pendingSection.value = ''
+  returnScroll.value = null
+  welcomeReading.value = false
   viewMode.value = 'select'
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -89,8 +98,35 @@ function handleOpenDetail({ kind, index }) {
   detailState.index = index
   detailState.returnSection =
     kind === 'experience' ? 'experience' : kind === 'project' ? 'projects' : 'certificates'
+  detailState.origin = 'portfolio'
   viewMode.value = 'detail'
   window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+// a project opened from the featured carousel or from the All Projects screen
+function handleOpenTeamProject({ ownerId, index }) {
+  playSfx('confirm')
+  returnScroll.value = window.scrollY
+  detailState.origin = viewMode.value === 'projects' ? 'projects' : 'welcome'
+  selectedId.value = ownerId
+  detailState.kind = 'project'
+  detailState.index = index
+  viewMode.value = 'detail'
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+// the member link next to a team project
+function handleOpenProjectOwner(characterId) {
+  pendingSection.value = ''
+  returnScroll.value = null
+  handleSelectCharacter(characterId)
+}
+
+function showAllProjects() {
+  playSfx('confirm')
+  returnScroll.value = null
+  viewMode.value = 'projects'
+  window.scrollTo({ top: 0, behavior: 'instant' })
 }
 
 function handleNavigateDetailItem(newIndex) {
@@ -101,6 +137,11 @@ function handleNavigateDetailItem(newIndex) {
 
 function handleBackFromDetail() {
   playSfx('back')
+  if (detailState.origin !== 'portfolio') {
+    selectedId.value = null
+    viewMode.value = detailState.origin
+    return
+  }
   pendingSection.value = detailState.returnSection
   viewMode.value = 'portfolio'
 }
@@ -109,6 +150,7 @@ function backToWelcome() {
   playSfx('back')
   pendingSection.value = ''
   selectedId.value = null
+  returnScroll.value = null
   viewMode.value = 'welcome'
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -126,7 +168,12 @@ function backToSelect() {
     <!-- Persona 5 backdrop shared by every screen -->
     <P5Background
       :thin="viewMode === 'select'"
-      :page="viewMode === 'portfolio' || viewMode === 'detail'"
+      :page="
+        viewMode === 'portfolio' ||
+        viewMode === 'detail' ||
+        viewMode === 'projects' ||
+        (viewMode === 'welcome' && welcomeReading)
+      "
     />
 
     <TopNavbar
@@ -141,7 +188,20 @@ function backToSelect() {
         <WelcomeScreen
           v-if="viewMode === 'welcome'"
           key="welcome"
+          :restore-scroll="returnScroll"
           @enter="enterSelectScreen"
+          @open-project="handleOpenTeamProject"
+          @show-all="showAllProjects"
+          @reading="(value) => (welcomeReading = value)"
+        />
+
+        <ProjectShowcase
+          v-else-if="viewMode === 'projects'"
+          key="projects"
+          :restore-scroll="returnScroll"
+          @back="backToWelcome"
+          @open-project="handleOpenTeamProject"
+          @open-member="handleOpenProjectOwner"
         />
 
         <CharacterSelect
@@ -172,6 +232,9 @@ function backToSelect() {
           :character="selectedCharacter"
           :kind="detailState.kind"
           :index="detailState.index"
+          :back-label="
+            { welcome: 'Back to welcome', projects: 'Back to all projects' }[detailState.origin]
+          "
           @back="handleBackFromDetail"
           @navigate-item="handleNavigateDetailItem"
         />
@@ -179,7 +242,7 @@ function backToSelect() {
     </main>
 
     <Transition name="p5-bg">
-      <BgmPlayer v-if="viewMode === 'welcome' || viewMode === 'select'" />
+      <BgmPlayer v-if="['welcome', 'select', 'projects'].includes(viewMode)" />
     </Transition>
 
     <SfxToggle />

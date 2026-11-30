@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import CertificatePreview from './CertificatePreview.vue'
+import ProjectCard from './ProjectCard.vue'
 
 const props = defineProps({
   character: {
@@ -272,24 +273,12 @@ defineExpose({ scrollToSection })
         <h2 class="p5-heading__title">Projects</h2>
       </div>
       <div class="two-column">
-        <article v-for="(project, idx) in character.projects" :key="idx" class="p5-panel lift-card">
-          <p class="project-category">{{ project.category }}</p>
-          <h3 class="card-title">{{ project.title }}</h3>
-          <p class="card-desc">{{ project.description }}</p>
-          <div class="project-tags">
-            <span v-for="tech in project.tech" :key="tech" class="p5-tag">{{ tech }}</span>
-          </div>
-          <div class="card-action-row">
-            <button
-              type="button"
-              class="p5-btn view-details-btn"
-              @click="emit('openDetail', { kind: 'project', index: idx })"
-            >
-              <span>View Details</span>
-              <span class="detail-arrow" aria-hidden="true">►</span>
-            </button>
-          </div>
-        </article>
+        <ProjectCard
+          v-for="(project, idx) in character.projects"
+          :key="project.title"
+          :project="project"
+          @open="emit('openDetail', { kind: 'project', index: idx })"
+        />
       </div>
     </section>
 
@@ -777,26 +766,6 @@ defineExpose({ scrollToSection })
 .lift-card:hover {
   transform: translate(-4px, -4px);
   box-shadow: 12px 12px 0 var(--red);
-}
-
-.project-category {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--red-text);
-}
-
-.project-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 8px;
-}
-
-.lift-card .card-action-row {
-  margin-top: 10px;
 }
 
 /* ---- skills -------------------------------------------------------------- */
