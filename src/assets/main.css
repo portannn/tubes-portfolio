@@ -80,6 +80,54 @@ a {
   background: rgba(168, 85, 247, 0.55);
 }
 
+/* Square icon buttons for music and sound effects, fixed in the top-right corner.
+   Each component sets its own `right`. The skewed plate is a pseudo-element, so the icon
+   on it stays upright. */
+.audio-btn {
+  position: fixed;
+  top: 20px;
+  z-index: 40;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #f5f5f5;
+}
+
+.audio-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #0f0f0f;
+  border: 2px solid #f5f5f5;
+  box-shadow: 4px 4px 0 #e60012;
+  transform: skewX(-8deg);
+  transition: background-color 180ms ease;
+}
+
+.audio-btn:hover,
+.audio-btn.is-open {
+  color: #0f0f0f;
+}
+
+.audio-btn:hover::before,
+.audio-btn.is-open::before {
+  background: #f5f5f5;
+}
+
+.audio-btn:focus-visible {
+  outline: 3px dashed #f5f5f5;
+  outline-offset: 5px;
+}
+
+@media (max-width: 560px) {
+  .audio-btn {
+    top: 12px;
+  }
+}
+
 /* Vue screen transitions */
 .screen-fade-enter-active,
 .screen-fade-leave-active {

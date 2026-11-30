@@ -288,6 +288,13 @@ onUnmounted(() => {
   padding: 36px 24px 96px;
 }
 
+/* below this width the top bar would sit under the sound button in the top-right corner */
+@media (max-width: 1060px) {
+  .detail-page {
+    padding-top: 84px;
+  }
+}
+
 .detail-topbar {
   display: flex;
   flex-wrap: wrap;

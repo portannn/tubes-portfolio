@@ -122,6 +122,13 @@ const visibleItems = computed(() => {
   box-shadow: 0 0 10px var(--nav-accent, #a855f7);
 }
 
+/* below this width the pill would run under the sound button in the top-right corner */
+@media (max-width: 920px) {
+  .navbar-wrapper {
+    padding-right: 76px;
+  }
+}
+
 @media (max-width: 640px) {
   .navbar-wrapper {
     top: 16px;

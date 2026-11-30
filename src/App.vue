@@ -203,7 +203,7 @@ function backToSelect() {
       <BgmPlayer v-if="viewMode === 'welcome' || viewMode === 'select'" />
     </Transition>
 
-    <SfxToggle :raised="viewMode === 'welcome' || viewMode === 'select'" />
+    <SfxToggle />
   </div>
 </template>
 

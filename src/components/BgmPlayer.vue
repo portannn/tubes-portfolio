@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useBgmPlayer } from '../composables/useBgmPlayer'
 
 const {
@@ -25,27 +25,53 @@ const {
 const panelRef = ref(null)
 const fileInputRef = ref(null)
 const isPanelOpen = ref(false)
-const fallbackOpen = ref(false)
 const supportsPopover = ref(true)
 const liveStatus = ref('')
 
 const volumePercent = computed(() => Math.round(effectiveVolume.value * 100))
+// the icon only dances while something can actually be heard
+const isAudible = computed(() => isPlaying.value && effectiveVolume.value > 0)
 
-onMounted(() => {
-  supportsPopover.value = Object.hasOwn(HTMLElement.prototype, 'popover')
-})
-
+// ---- panel open / close ---------------------------------------------------------
+// With popover support the browser does the work and reports it through `toggle`;
+// without it, the same state is driven by hand.
 function onPanelToggle(event) {
   isPanelOpen.value = event.newState === 'open'
 }
 
 function onTriggerClick() {
-  if (!supportsPopover.value) {
-    fallbackOpen.value = !fallbackOpen.value
-    isPanelOpen.value = fallbackOpen.value
-  }
+  if (!supportsPopover.value) isPanelOpen.value = !isPanelOpen.value
 }
 
+function closePanel() {
+  if (supportsPopover.value) panelRef.value?.hidePopover()
+  else isPanelOpen.value = false
+}
+
+// Escape closes the panel only. Without this the character select screen would also
+// treat it as "go back".
+function onWindowKeydown(event) {
+  if (event.key !== 'Escape' || !isPanelOpen.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  closePanel()
+}
+
+// keys used inside the open panel (arrows on the volume slider, say) stay inside it
+function onPlayerKeydown(event) {
+  if (isPanelOpen.value) event.stopPropagation()
+}
+
+onMounted(() => {
+  supportsPopover.value = Object.hasOwn(HTMLElement.prototype, 'popover')
+  window.addEventListener('keydown', onWindowKeydown, true)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onWindowKeydown, true)
+})
+
+// ---- player actions -------------------------------------------------------------
 function handleTogglePlay() {
   togglePlay()
   liveStatus.value = isPlaying.value
@@ -89,101 +115,109 @@ function trackModeBadge(track) {
 </script>
 
 <template>
-  <aside class="bgm-dock" aria-label="Background music player">
+  <aside class="bgm" aria-label="Background music player" @keydown="onPlayerKeydown">
     <p class="visually-hidden" aria-live="polite">{{ liveStatus }}</p>
 
-    <div class="bgm-bar">
-      <button
-        type="button"
-        class="bgm-btn bgm-play"
-        :aria-pressed="isPlaying"
-        :aria-label="isPlaying ? `Pause ${currentTrack.title}` : `Play ${currentTrack.title}`"
-        @click="handleTogglePlay"
-      >
-        <span class="eq-bars" :class="{ 'is-active': isPlaying }" aria-hidden="true">
-          <i></i><i></i><i></i><i></i>
-        </span>
-        <span class="play-text">{{ isPlaying ? 'PAUSE' : 'PLAY' }}</span>
-      </button>
-
-      <div class="bgm-track-meta">
-        <div class="bgm-title-row">
-          <span class="bgm-code">{{ currentTrack.code }}</span>
-          <span class="bgm-title">{{ currentTrack.title }}</span>
-        </div>
-        <div class="bgm-sub-row">
-          <span class="bgm-scene">{{ currentTrack.scene }}</span>
-          <span class="bgm-mode-tag">{{ activeSourceLabel }}</span>
-        </div>
-      </div>
-
-      <div class="bgm-nav-group">
-        <button
-          type="button"
-          class="bgm-btn bgm-icon-btn"
-          aria-label="Previous BGM track"
-          @click="prevTrack"
-        >
-          <svg viewBox="0 0 20 20" fill="none" class="btn-svg" aria-hidden="true">
-            <path d="M5 5V15M14.5 5.5L8 10L14.5 14.5V5.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          class="bgm-btn bgm-icon-btn"
-          aria-label="Next BGM track"
-          @click="nextTrack"
-        >
-          <svg viewBox="0 0 20 20" fill="none" class="btn-svg" aria-hidden="true">
-            <path d="M15 5V15M5.5 5.5L12 10L5.5 14.5V5.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          class="bgm-btn bgm-trigger"
-          popovertarget="p5-bgm-panel"
-          :aria-expanded="isPanelOpen"
-          aria-label="Choose Persona 5 BGM track"
-          @click="onTriggerClick"
-        >
-          <span>BGM</span>
-          <svg
-            viewBox="0 0 16 16"
-            fill="none"
-            class="chevron-svg"
-            :class="{ 'is-flipped': isPanelOpen }"
-            aria-hidden="true"
-          >
-            <path d="M4 10L8 6L12 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-      </div>
-    </div>
+    <button
+      type="button"
+      class="audio-btn bgm-trigger"
+      :class="{ 'is-live': isAudible, 'is-open': isPanelOpen }"
+      popovertarget="p5-bgm-panel"
+      :aria-expanded="isPanelOpen"
+      :aria-label="`Music player, ${isPlaying ? 'playing' : 'paused'}: ${currentTrack.title}`"
+      title="Music"
+      @click="onTriggerClick"
+    >
+      <svg class="note-main" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M9 5 20 2.5v13.2a3.3 3.3 0 1 1-2-3V7l-7 1.6v9.9a3.3 3.3 0 1 1-2-3V5Z" />
+      </svg>
+      <svg v-for="n in 2" :key="n" class="note-float" :class="`float-${n}`" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 3h7v5h-4.5v9a4 4 0 1 1-2.5-3.7V3Z" />
+      </svg>
+    </button>
 
     <div
       id="p5-bgm-panel"
       ref="panelRef"
       popover="auto"
       class="bgm-panel"
-      :class="{ 'is-open-fallback': !supportsPopover && fallbackOpen }"
+      :class="{ 'is-open-fallback': !supportsPopover && isPanelOpen }"
       @toggle="onPanelToggle"
     >
-      <div class="panel-header">
-        <div class="panel-brand">
-          <span class="panel-badge">PHANTOM RADIO</span>
-          <span class="panel-sub">Persona 5 BGM Selector</span>
+      <header class="panel-header">
+        <span class="panel-badge">PHANTOM RADIO</span>
+        <span class="panel-source">{{ activeSourceLabel }}</span>
+        <button type="button" class="panel-close" aria-label="Close music player" @click="closePanel">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2" fill="none" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="now">
+        <span class="now-code" aria-hidden="true">{{ currentTrack.code }}</span>
+        <div class="now-text">
+          <p class="now-title">{{ currentTrack.title }}</p>
+          <p class="now-meta">{{ currentTrack.artist }}</p>
+          <p class="now-meta">{{ currentTrack.scene }}</p>
         </div>
-        <span class="panel-source-pill">{{ activeSourceLabel }}</span>
+        <span class="eq" :class="{ 'is-active': isAudible }" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </span>
       </div>
 
-      <p v-if="playbackMode === 'synth'" class="panel-hint">
-        Memutar Synth Preview bawaan. Taruh file <code>.mp3</code> di <code>public/audio/</code> atau muat file lokal.
-      </p>
+      <div class="transport">
+        <button type="button" class="skip-btn" aria-label="Previous BGM track" @click="prevTrack">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M4 4h2.4v12H4zM16 4v12l-8.4-6z" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="play-btn"
+          :aria-pressed="isPlaying"
+          :aria-label="isPlaying ? `Pause ${currentTrack.title}` : `Play ${currentTrack.title}`"
+          @click="handleTogglePlay"
+        >
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path v-if="isPlaying" d="M5 4h3.5v12H5zM11.5 4H15v12h-3.5z" />
+            <path v-else d="M6 3.5 17 10 6 16.5z" />
+          </svg>
+          <span>{{ isPlaying ? 'PAUSE' : 'PLAY' }}</span>
+        </button>
+        <button type="button" class="skip-btn" aria-label="Next BGM track" @click="nextTrack">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M13.6 4H16v12h-2.4zM4 4l8.4 6L4 16z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="volume-row">
+        <button
+          type="button"
+          class="mute-btn"
+          :aria-pressed="isMuted"
+          :aria-label="isMuted ? 'Unmute music' : 'Mute music'"
+          @click="toggleMute"
+        >
+          {{ isMuted ? 'MUTED' : 'VOL' }}
+        </button>
+        <label for="p5-bgm-volume" class="visually-hidden">BGM Volume</label>
+        <input
+          id="p5-bgm-volume"
+          class="volume-slider"
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          :value="effectiveVolume"
+          @input="handleVolumeInput"
+        />
+        <span class="volume-pct">{{ volumePercent }}%</span>
+      </div>
 
       <ul class="track-list">
-        <li v-for="(track, idx) in tracks" :key="track.id" class="track-li">
+        <li v-for="(track, idx) in tracks" :key="track.id">
           <button
             type="button"
             class="track-btn"
@@ -192,71 +226,41 @@ function trackModeBadge(track) {
             @click="handleSelectTrack(idx)"
           >
             <span class="track-num">{{ track.code }}</span>
-            <span class="track-info">
-              <span class="track-name">{{ track.title }}</span>
-              <span class="track-detail">{{ track.scene }} · {{ track.bpm }} BPM</span>
-            </span>
+            <span class="track-name">{{ track.title }}</span>
             <span class="track-badge">{{ trackModeBadge(track) }}</span>
           </button>
         </li>
       </ul>
 
-      <div class="panel-controls">
-        <div class="volume-row">
-          <button
-            type="button"
-            class="bgm-btn bgm-mute-btn"
-            :aria-pressed="isMuted"
-            :aria-label="isMuted ? 'Unmute music' : 'Mute music'"
-            @click="toggleMute"
-          >
-            {{ isMuted ? 'MUTED' : 'VOL' }}
-          </button>
-          <label for="p5-bgm-volume" class="visually-hidden">BGM Volume</label>
-          <input
-            id="p5-bgm-volume"
-            class="volume-slider"
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            :value="effectiveVolume"
-            :style="{ '--progress': `${volumePercent}%` }"
-            @input="handleVolumeInput"
-          />
-          <span class="volume-pct">{{ volumePercent }}%</span>
-        </div>
+      <p v-if="playbackMode === 'synth'" class="panel-hint">
+        Memutar Synth Preview bawaan. Taruh file <code>.mp3</code> di <code>public/audio/</code> atau muat file lokal.
+      </p>
 
-        <div class="custom-file-row">
-          <input
-            ref="fileInputRef"
-            type="file"
-            accept="audio/*"
-            class="visually-hidden"
-            @change="onFileChange"
-          />
-          <button type="button" class="load-file-btn" @click="openFilePicker">
-            + Load MP3 for "{{ currentTrack.title }}"
-          </button>
-        </div>
-      </div>
+      <input
+        ref="fileInputRef"
+        type="file"
+        accept="audio/*"
+        class="visually-hidden"
+        tabindex="-1"
+        @change="onFileChange"
+      />
+      <button type="button" class="load-file-btn" @click="openFilePicker">
+        + Load MP3 for "{{ currentTrack.title }}"
+      </button>
     </div>
   </aside>
 </template>
 
 <style scoped>
-.bgm-dock {
+.bgm {
   --red: #e60012;
   --ink: #0f0f0f;
   --paper: #f5f5f5;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --font-p5: 'Anton', 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
 
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
+  position: relative;
   z-index: 40;
-  max-width: calc(100vw - 24px);
 }
 
 .visually-hidden:where(:not(:focus-within, :active)) {
@@ -271,189 +275,75 @@ function trackModeBadge(track) {
   white-space: nowrap !important;
 }
 
-.bgm-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  background: rgba(15, 15, 15, 0.94);
-  border: 2px solid var(--paper);
-  box-shadow: 5px 5px 0 var(--red);
-  color: var(--paper);
-}
-
-.bgm-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-inline-size: 32px;
-  min-block-size: 32px;
-  padding: 4px 10px;
-  font-family: var(--font-p5);
-  letter-spacing: 0.06em;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--paper);
-  border: 1.5px solid rgba(245, 245, 245, 0.28);
-  transition: background-color 180ms var(--ease), color 180ms var(--ease), transform 180ms var(--ease);
-}
-
-.bgm-btn:hover {
-  background: var(--paper);
-  color: var(--ink);
-}
-
-.bgm-play {
-  background: var(--red);
-  border-color: var(--paper);
-  padding: 4px 12px;
-  transform: skewX(-8deg);
-}
-
-.bgm-play:hover {
-  background: var(--paper);
-  color: var(--ink);
-}
-
-.play-text {
-  font-size: 0.92rem;
-  line-height: 1;
-}
-
-.eq-bars {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 12px;
-}
-
-.eq-bars i {
-  display: block;
-  width: 2.5px;
-  height: 4px;
-  background: currentColor;
-}
-
-.eq-bars.is-active i {
-  animation: eqPulse 0.75s ease-in-out infinite alternate;
-}
-
-.eq-bars.is-active i:nth-child(2) {
-  animation-delay: 0.18s;
-}
-
-.eq-bars.is-active i:nth-child(3) {
-  animation-delay: 0.36s;
-}
-
-.eq-bars.is-active i:nth-child(4) {
-  animation-delay: 0.12s;
-}
-
-@keyframes eqPulse {
-  from {
-    height: 3px;
-  }
-  to {
-    height: 12px;
-  }
-}
-
-.bgm-track-meta {
-  min-width: 0;
-  max-width: 178px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.bgm-title-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.bgm-code {
-  flex: none;
-  font-family: var(--font-p5);
-  font-size: 0.72rem;
-  line-height: 1;
-  padding: 2px 5px;
-  background: var(--paper);
-  color: var(--ink);
-  transform: skewX(-10deg);
-}
-
-.bgm-title {
-  font-size: 0.78rem;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.bgm-sub-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.68rem;
-  color: rgba(245, 245, 245, 0.72);
-}
-
-.bgm-scene {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.bgm-mode-tag {
-  flex: none;
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  padding: 1px 5px;
-  background: rgba(230, 0, 18, 0.25);
-  border: 1px solid rgba(230, 0, 18, 0.7);
-  color: var(--paper);
-}
-
-.bgm-nav-group {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.bgm-icon-btn {
-  padding: 4px;
-}
-
-.btn-svg {
-  width: 15px;
-  height: 15px;
-}
-
+/* ---- the icon (shared look: .audio-btn in main.css) ---------------------- */
 .bgm-trigger {
-  anchor-name: --bgm-trigger;
-  font-size: 0.85rem;
-  padding: 4px 10px;
+  right: 76px;
 }
 
-.chevron-svg {
-  width: 13px;
-  height: 13px;
-  transition: transform 200ms var(--ease);
+.note-main {
+  width: 22px;
+  height: 22px;
+  transform-origin: 50% 85%;
 }
 
-.chevron-svg.is-flipped {
-  transform: rotate(180deg);
+.note-float {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  color: var(--red);
+  opacity: 0;
+  pointer-events: none;
 }
 
-/* ---- Popover tracklist panel -------------------------------------------- */
+.float-1 {
+  left: -3px;
+  top: 6px;
+}
+
+.float-2 {
+  right: -3px;
+  top: 2px;
+}
+
+/* while music plays: the note rocks to the beat, small notes drift off, a red ring pulses */
+.bgm-trigger.is-live .note-main {
+  animation: noteRock 0.72s ease-in-out infinite alternate;
+}
+
+.bgm-trigger.is-live .note-float {
+  animation: noteDrift 1.8s ease-out infinite;
+}
+
+.bgm-trigger.is-live .float-1 {
+  --dx: -12px;
+}
+
+.bgm-trigger.is-live .float-2 {
+  --dx: 10px;
+  animation-delay: 0.9s;
+}
+
+.bgm-trigger.is-live::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--red);
+  transform: skewX(-8deg);
+  animation: ringPulse 1.44s ease-out infinite;
+  pointer-events: none;
+}
+
+/* ---- the player panel ---------------------------------------------------- */
 .bgm-panel {
-  width: min(350px, calc(100vw - 24px));
+  position: fixed;
+  inset: 78px 20px auto auto;
+  margin: 0;
+  width: min(330px, calc(100vw - 24px));
+  max-height: calc(100vh - 94px);
+  max-height: calc(100dvh - 94px);
+  overflow-y: auto;
   padding: 14px;
-  background: rgba(15, 15, 15, 0.97);
+  background: var(--ink);
   color: var(--paper);
   border: 2px solid var(--paper);
   box-shadow: 6px 6px 0 var(--red);
@@ -468,37 +358,16 @@ function trackModeBadge(track) {
 .bgm-panel[popover]:is(:popover-open, .is-open-fallback) {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  animation: panelIn 240ms var(--ease);
 }
 
-@supports (position-area: block-start) {
-  .bgm-panel[popover] {
-    position-anchor: --bgm-trigger;
-    inset: auto;
-    margin: 0 0 12px 0;
-    position-area: block-start span-inline-start;
-    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
-  }
-}
-
-@supports not (position-area: block-start) {
-  .bgm-panel[popover] {
-    position: fixed;
-    inset: auto 20px 80px auto;
-    margin: 0;
-  }
+/* keep the flex children at their natural height when the panel has to scroll */
+.bgm-panel > * {
+  flex: none;
 }
 
 .panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(245, 245, 245, 0.16);
-}
-
-.panel-brand {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -506,25 +375,258 @@ function trackModeBadge(track) {
 
 .panel-badge {
   font-family: var(--font-p5);
-  font-size: 0.85rem;
-  letter-spacing: 0.06em;
-  padding: 2px 8px;
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  padding: 2px 10px;
   background: var(--red);
-  color: var(--paper);
   transform: skewX(-10deg);
 }
 
-.panel-sub {
-  font-size: 0.72rem;
-  color: rgba(245, 245, 245, 0.75);
+.panel-source {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border: 1px solid rgba(245, 245, 245, 0.35);
 }
 
-.panel-source-pill {
-  font-size: 0.65rem;
+.panel-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  color: var(--paper);
+}
+
+.panel-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.panel-close:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* now playing */
+.now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+.now-code {
+  font-family: var(--font-p5);
+  font-size: 1.9rem;
+  line-height: 1;
+  color: var(--red);
+  transform: skewX(-10deg);
+}
+
+.now-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.now-title {
+  font-family: var(--font-p5);
+  font-size: 1.05rem;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+}
+
+.now-meta {
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: #4a4a4a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eq {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 22px;
+  margin-right: 6px;
+}
+
+.eq i {
+  width: 3px;
+  height: 100%;
+  background: var(--red);
+  transform-origin: bottom;
+  transform: scaleY(0.2);
+}
+
+.eq.is-active i {
+  animation: eqPulse 0.72s ease-in-out infinite alternate;
+}
+
+.eq.is-active i:nth-child(2) {
+  animation-delay: -0.5s;
+}
+
+.eq.is-active i:nth-child(3) {
+  animation-delay: -0.25s;
+}
+
+.eq.is-active i:nth-child(4) {
+  animation-delay: -0.62s;
+}
+
+/* transport */
+.transport {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.skip-btn,
+.play-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  color: var(--paper);
+  border: 2px solid var(--paper);
+  transform: skewX(-8deg);
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+
+.skip-btn {
+  width: 52px;
+}
+
+.skip-btn svg,
+.play-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.play-btn {
+  flex: 1 1 auto;
+  font-family: var(--font-p5);
+  font-size: 1.05rem;
+  letter-spacing: 0.1em;
+  background: var(--red);
+}
+
+.skip-btn:hover,
+.play-btn:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* volume */
+.volume-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mute-btn {
+  min-width: 56px;
+  min-height: 28px;
+  font-family: var(--font-p5);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: var(--paper);
+  border: 1.5px solid rgba(245, 245, 245, 0.4);
+}
+
+.mute-btn:hover,
+.mute-btn[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.volume-slider {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-block-size: 28px;
+  accent-color: var(--red);
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+.volume-pct {
+  width: 36px;
+  text-align: right;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(245, 245, 245, 0.82);
+}
+
+/* track list */
+.track-list {
+  list-style: none;
+  max-height: 190px;
+  overflow-y: auto;
+  border-top: 1px solid rgba(245, 245, 245, 0.18);
+  border-bottom: 1px solid rgba(245, 245, 245, 0.18);
+  padding: 4px 0;
+}
+
+.track-btn {
+  width: 100%;
+  min-block-size: 36px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  text-align: left;
+  color: var(--paper);
+  border-left: 3px solid transparent;
+  transition: background-color 160ms var(--ease);
+}
+
+.track-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.track-btn.is-current {
+  background: rgba(230, 0, 18, 0.22);
+  border-left-color: var(--red);
+}
+
+.track-num {
+  flex: none;
+  width: 20px;
+  font-family: var(--font-p5);
+  font-size: 0.85rem;
+  color: rgba(245, 245, 245, 0.6);
+}
+
+.track-btn.is-current .track-num {
+  color: var(--paper);
+}
+
+.track-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.track-badge {
+  flex: none;
+  font-size: 0.58rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  padding: 2px 7px;
-  border: 1px solid rgba(245, 245, 245, 0.35);
+  color: rgba(245, 245, 245, 0.6);
 }
 
 .panel-hint {
@@ -542,156 +644,13 @@ function trackModeBadge(track) {
   background: rgba(255, 255, 255, 0.12);
 }
 
-.track-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.track-btn {
-  width: 100%;
-  min-block-size: 38px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 9px;
-  text-align: left;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(245, 245, 245, 0.12);
-  color: var(--paper);
-  transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
-}
-
-.track-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(245, 245, 245, 0.4);
-}
-
-.track-btn.is-current {
-  background: rgba(230, 0, 18, 0.24);
-  border-color: var(--red);
-}
-
-.track-num {
-  flex: none;
-  font-family: var(--font-p5);
-  font-size: 0.88rem;
-  padding: 2px 6px;
-  background: var(--paper);
-  color: var(--ink);
-  transform: skewX(-10deg);
-}
-
-.track-btn.is-current .track-num {
-  background: var(--red);
-  color: var(--paper);
-}
-
-.track-info {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.track-name {
-  font-size: 0.8rem;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.track-detail {
-  font-size: 0.68rem;
-  color: rgba(245, 245, 245, 0.68);
-}
-
-.track-badge {
-  flex: none;
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 2px 5px;
-  border: 1px solid rgba(245, 245, 245, 0.25);
-  color: rgba(245, 245, 245, 0.82);
-}
-
-.panel-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(245, 245, 245, 0.16);
-}
-
-.volume-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.bgm-mute-btn {
-  font-size: 0.74rem;
-  padding: 2px 8px;
-  min-inline-size: 48px;
-}
-
-.volume-slider {
-  flex: 1 1 auto;
-  min-block-size: 28px;
-  accent-color: var(--red);
-  color-scheme: dark;
-  cursor: pointer;
-}
-
-@supports not (accent-color: #e60012) {
-  .volume-slider {
-    -webkit-appearance: none;
-    appearance: none;
-    background: transparent;
-  }
-
-  .volume-slider::-webkit-slider-runnable-track {
-    height: 6px;
-    background: linear-gradient(to right, var(--red) var(--progress, 45%), rgba(245, 245, 245, 0.25) var(--progress, 45%));
-    border-radius: 3px;
-  }
-
-  .volume-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--red);
-    margin-top: -4px;
-  }
-}
-
-.volume-pct {
-  width: 36px;
-  text-align: right;
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-  color: rgba(245, 245, 245, 0.82);
-}
-
-.custom-file-row {
-  display: flex;
-}
-
 .load-file-btn {
   width: 100%;
   min-block-size: 32px;
   padding: 5px 10px;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  color: var(--paper);
-  background: rgba(255, 255, 255, 0.06);
+  color: rgba(245, 245, 245, 0.85);
   border: 1px dashed rgba(245, 245, 245, 0.35);
   white-space: nowrap;
   overflow: hidden;
@@ -700,38 +659,101 @@ function trackModeBadge(track) {
 }
 
 .load-file-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.12);
   border-color: var(--paper);
 }
 
-:where(button, input):focus-visible {
+.bgm-panel :where(button, input):focus-visible {
   outline: 3px dashed var(--paper);
-  outline-offset: 3px;
+  outline-offset: 2px;
+}
+
+@keyframes noteRock {
+  from {
+    transform: rotate(-14deg) translateY(1px);
+  }
+  to {
+    transform: rotate(12deg) translateY(-2px);
+  }
+}
+
+@keyframes noteDrift {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), -16px) scale(1) rotate(16deg);
+  }
+}
+
+@keyframes ringPulse {
+  from {
+    opacity: 0.9;
+    transform: skewX(-8deg) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: skewX(-8deg) scale(1.45);
+  }
+}
+
+@keyframes eqPulse {
+  from {
+    transform: scaleY(0.2);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
 }
 
 @media (max-width: 560px) {
-  .bgm-dock {
-    right: 12px;
-    bottom: 12px;
+  .bgm-trigger {
+    right: 66px;
   }
 
-  .bgm-track-meta {
-    max-width: 112px;
-  }
-
-  .bgm-sub-row {
-    display: none;
+  .bgm-panel {
+    inset: 68px 12px auto auto;
+    max-height: calc(100dvh - 84px);
   }
 }
 
+/* no motion: a static red dot marks "playing" instead */
 @media (prefers-reduced-motion: reduce) {
-  .eq-bars.is-active i {
+  .bgm-trigger.is-live .note-main,
+  .bgm-trigger.is-live .note-float,
+  .eq.is-active i,
+  .bgm-panel[popover]:is(:popover-open, .is-open-fallback) {
     animation: none;
-    height: 9px;
   }
 
-  .bgm-btn,
-  .chevron-svg,
+  .eq.is-active i {
+    transform: scaleY(0.7);
+  }
+
+  .bgm-trigger.is-live::after {
+    animation: none;
+    inset: auto -3px -3px auto;
+    width: 10px;
+    height: 10px;
+    border: 0;
+    background: var(--red);
+    transform: none;
+  }
+
+  .skip-btn,
+  .play-btn,
   .track-btn,
   .load-file-btn {
     transition: none;

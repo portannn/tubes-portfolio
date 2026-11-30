@@ -368,7 +368,7 @@ onUnmounted(() => {
   .welcome-section {
     justify-items: center;
     gap: 40px;
-    padding: 48px 20px 0;
+    padding: 76px 20px 0; /* top: clear of the music and sound buttons */
   }
 
   .welcome-content {
