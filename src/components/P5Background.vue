@@ -15,7 +15,10 @@ defineProps({
 
 <template>
   <div class="p5-bg" :class="{ 'is-thin-off': !thin, 'is-page': page }" aria-hidden="true">
-    <div class="panel-red"></div>
+    <div class="panel-red">
+      <div class="panel-red__city"></div>
+      <div class="panel-red__dots"></div>
+    </div>
     <div class="edge edge-main"></div>
     <div class="edge edge-thin"></div>
     <div class="hatch"></div>
@@ -24,7 +27,6 @@ defineProps({
 
 <style scoped>
 .p5-bg {
-  --red: #e60012;
   --ink: #0f0f0f;
   --paper: #f5f5f5;
   /* where the main diagonal meets the top / bottom of the viewport */
@@ -41,18 +43,41 @@ defineProps({
     var(--ink);
 }
 
-/* red halftone panel on the left */
+/* accented comic cityscape + halftone panel on the left */
 .panel-red {
   position: absolute;
   inset: 0;
-  background-color: var(--red);
-  background-image: radial-gradient(circle, rgba(15, 15, 15, 0.38) 2.2px, transparent 2.9px);
-  background-size: 18px 18px;
+  overflow: hidden;
+  background-color: var(--red, #e60012);
   clip-path: polygon(0 0, var(--top-x) 0, var(--bottom-x) 100%, 0 100%);
+  transition:
+    clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Persona 5 black-ink manga cityscape blended via multiply so it adapts to every theme color */
+.panel-red__city {
+  position: absolute;
+  inset: 0;
+  background-image: url('/bg/comic-city.jpg');
+  background-position: left bottom;
+  background-size: auto 100%;
+  background-repeat: no-repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.44;
+  filter: contrast(1.16);
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Signature comic halftone dots layered cleanly ON TOP of the cityscape */
+.panel-red__dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(15, 15, 15, 0.35) 2.2px, transparent 2.9px);
+  background-size: 18px 18px;
 }
 
 /* the diagonal slides when the screen changes between the two widths */
-.panel-red,
 .edge-main {
   transition: clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -84,7 +109,7 @@ defineProps({
   opacity: 0;
 }
 
-/* dark-red hatch lines in the lower right */
+/* accented hatch lines in the lower right */
 .hatch {
   position: absolute;
   left: 36%;
@@ -93,7 +118,7 @@ defineProps({
   bottom: 0;
   background: repeating-linear-gradient(
     -30deg,
-    rgba(230, 0, 18, 0.3) 0 3px,
+    var(--red-hatch, rgba(230, 0, 18, 0.3)) 0 3px,
     transparent 3px 18px
   );
   clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
@@ -104,6 +129,10 @@ defineProps({
 .p5-bg.is-page {
   --top-x: 20%;
   --bottom-x: 3%;
+}
+
+.p5-bg.is-page .panel-red__city {
+  opacity: 0.34;
 }
 
 @media (max-width: 600px) {
@@ -117,7 +146,11 @@ defineProps({
     --bottom-x: 4%;
   }
 
-  .panel-red {
+  .panel-red__city {
+    background-size: auto 88%;
+  }
+
+  .panel-red__dots {
     background-size: 14px 14px;
   }
 }

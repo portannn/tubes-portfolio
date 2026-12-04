@@ -131,7 +131,7 @@ const emit = defineEmits(['open', 'openOwner'])
   display: grid;
   place-items: center;
   padding: 0 8px;
-  color: var(--paper);
+  color: var(--red-on);
   background: var(--red);
 }
 

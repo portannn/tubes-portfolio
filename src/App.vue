@@ -3,7 +3,10 @@ import { computed, onMounted, onUnmounted, reactive, ref, watchEffect } from 'vu
 import BgmPlayer from './components/BgmPlayer.vue'
 import CharacterPortfolio from './components/CharacterPortfolio.vue'
 import CharacterSelect from './components/CharacterSelect.vue'
+import ComicPageTransition from './components/ComicPageTransition.vue'
 import DetailPage from './components/DetailPage.vue'
+import ElementalTransition from './components/ElementalTransition.vue'
+import IntroVideoOverlay from './components/IntroVideoOverlay.vue'
 import P5Background from './components/P5Background.vue'
 import ProjectShowcase from './components/ProjectShowcase.vue'
 import SfxToggle from './components/SfxToggle.vue'
@@ -14,10 +17,15 @@ import { CHARACTERS } from './data/characters'
 import { TEAM } from './data/team'
 
 const viewMode = ref('welcome') // 'welcome' | 'select' | 'projects' | 'portfolio' | 'detail'
+const showIntro = ref(true)
 const selectedId = ref(null)
+const selectPreviewId = ref(null)
 const pendingSection = ref('')
 const activeSection = ref('about')
 const portfolioRef = ref(null)
+const elementalRef = ref(null)
+const comicTransRef = ref(null)
+const skipScreenFade = ref(false)
 const welcomeReading = ref(false) // the welcome screen's featured projects are in view
 const returnScroll = ref(null) // where to scroll to after coming back from a project
 
@@ -31,6 +39,53 @@ const detailState = reactive({
 const selectedCharacter = computed(
   () => CHARACTERS.find((item) => item.id === selectedId.value) ?? null
 )
+
+const THEME_VAR_MAP = {
+  accent: '--red',
+  deep: '--red-deep',
+  bright: '--red-bright',
+  text: '--red-text',
+  onAccent: '--red-on',
+  onAccentShadow: '--red-on-shadow',
+  onPaper: '--red-on-paper',
+  titleShadow: '--red-title-shadow',
+  rgb: '--red-rgb',
+  hatch: '--red-hatch',
+}
+
+const activeCharacterTheme = computed(() => {
+  if ((viewMode.value === 'portfolio' || viewMode.value === 'detail') && selectedCharacter.value) {
+    return selectedCharacter.value.theme ?? null
+  }
+  if (viewMode.value === 'select' && selectPreviewId.value) {
+    const previewCharacter = CHARACTERS.find((item) => item.id === selectPreviewId.value)
+    return previewCharacter?.theme ?? null
+  }
+  return null
+})
+
+function syncThemeVariables(theme) {
+  const root = document.documentElement
+  for (const [key, cssVar] of Object.entries(THEME_VAR_MAP)) {
+    if (theme?.[key]) {
+      root.style.setProperty(cssVar, theme[key])
+    } else {
+      root.style.removeProperty(cssVar)
+    }
+  }
+}
+
+watchEffect(() => {
+  syncThemeVariables(activeCharacterTheme.value)
+})
+
+watchEffect(() => {
+  const locked = showIntro.value || viewMode.value === 'select'
+  if (locked) {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }
+  document.documentElement.classList.toggle('no-scroll-select', locked)
+})
 
 watchEffect(() => {
   if (viewMode.value === 'welcome') {
@@ -52,15 +107,54 @@ let removeSfx = null
 onMounted(() => {
   removeSfx = installSfx()
 })
-onUnmounted(() => removeSfx?.())
+onUnmounted(() => {
+  removeSfx?.()
+  syncThemeVariables(null)
+  document.documentElement.classList.remove('no-scroll-select')
+})
+
+let transitionSeq = 0
+
+function runComicTransition(options, onSwap) {
+  const token = ++transitionSeq
+  if (!comicTransRef.value) {
+    onSwap()
+    return
+  }
+
+  skipScreenFade.value = true
+  comicTransRef.value.play(
+    options,
+    () => {
+      if (token !== transitionSeq) return
+      onSwap()
+    },
+    () => {
+      if (token === transitionSeq) {
+        skipScreenFade.value = false
+      }
+    }
+  )
+}
+
+function handleIntroDone() {
+  if (!showIntro.value) return
+  runComicTransition({ direction: 'forward' }, () => {
+    showIntro.value = false
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  })
+}
 
 function enterSelectScreen() {
+  if (showIntro.value) return
   playSfx('start')
-  pendingSection.value = ''
-  returnScroll.value = null
-  welcomeReading.value = false
-  viewMode.value = 'select'
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  runComicTransition({ direction: 'forward' }, () => {
+    pendingSection.value = ''
+    returnScroll.value = null
+    welcomeReading.value = false
+    viewMode.value = 'select'
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  })
 }
 
 function handleNavbarNavigate(sectionId) {
@@ -79,11 +173,13 @@ function handleNavbarNavigate(sectionId) {
 
 function handleSelectCharacter(characterId) {
   playSfx('confirm')
-  selectedId.value = characterId
-  viewMode.value = 'portfolio'
-  if (!pendingSection.value) {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+  runComicTransition({ direction: 'forward' }, () => {
+    selectedId.value = characterId
+    viewMode.value = 'portfolio'
+    if (!pendingSection.value) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    }
+  })
 }
 
 function handleSwitchCharacter(characterId) {
@@ -92,27 +188,57 @@ function handleSwitchCharacter(characterId) {
   selectedId.value = characterId
 }
 
+function runElementalTransition(characterId, onSwap) {
+  const char = CHARACTERS.find((item) => item.id === characterId) ?? selectedCharacter.value
+  const element = char?.element || 'black-fire'
+  const token = ++transitionSeq
+
+  playSfx(`element-${element}`)
+
+  if (!elementalRef.value) {
+    onSwap()
+    return
+  }
+
+  skipScreenFade.value = true
+  elementalRef.value.play(
+    element,
+    () => {
+      if (token !== transitionSeq) return
+      onSwap()
+    },
+    () => {
+      if (token === transitionSeq) {
+        skipScreenFade.value = false
+      }
+    }
+  )
+}
+
 function handleOpenDetail({ kind, index }) {
-  playSfx('confirm')
-  detailState.kind = kind
-  detailState.index = index
-  detailState.returnSection =
-    kind === 'experience' ? 'experience' : kind === 'project' ? 'projects' : 'certificates'
-  detailState.origin = 'portfolio'
-  viewMode.value = 'detail'
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  runElementalTransition(selectedId.value, () => {
+    detailState.kind = kind
+    detailState.index = index
+    detailState.returnSection =
+      kind === 'experience' ? 'experience' : kind === 'project' ? 'projects' : 'certificates'
+    detailState.origin = 'portfolio'
+    viewMode.value = 'detail'
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  })
 }
 
 // a project opened from the featured carousel or from the All Projects screen
 function handleOpenTeamProject({ ownerId, index }) {
-  playSfx('confirm')
   returnScroll.value = window.scrollY
-  detailState.origin = viewMode.value === 'projects' ? 'projects' : 'welcome'
-  selectedId.value = ownerId
-  detailState.kind = 'project'
-  detailState.index = index
-  viewMode.value = 'detail'
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  const origin = viewMode.value === 'projects' ? 'projects' : 'welcome'
+  runElementalTransition(ownerId, () => {
+    detailState.origin = origin
+    selectedId.value = ownerId
+    detailState.kind = 'project'
+    detailState.index = index
+    viewMode.value = 'detail'
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  })
 }
 
 // the member link next to a team project
@@ -130,36 +256,43 @@ function showAllProjects() {
 }
 
 function handleNavigateDetailItem(newIndex) {
-  playSfx('tab')
-  detailState.index = newIndex
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  runElementalTransition(selectedId.value, () => {
+    detailState.index = newIndex
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  })
 }
 
 function handleBackFromDetail() {
-  playSfx('back')
-  if (detailState.origin !== 'portfolio') {
-    selectedId.value = null
-    viewMode.value = detailState.origin
-    return
-  }
-  pendingSection.value = detailState.returnSection
-  viewMode.value = 'portfolio'
+  const charId = selectedId.value
+  runElementalTransition(charId, () => {
+    if (detailState.origin !== 'portfolio') {
+      selectedId.value = null
+      viewMode.value = detailState.origin
+      return
+    }
+    pendingSection.value = detailState.returnSection
+    viewMode.value = 'portfolio'
+  })
 }
 
 function backToWelcome() {
   playSfx('back')
-  pendingSection.value = ''
-  selectedId.value = null
-  returnScroll.value = null
-  viewMode.value = 'welcome'
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  runComicTransition({ direction: 'reverse' }, () => {
+    pendingSection.value = ''
+    selectedId.value = null
+    returnScroll.value = null
+    viewMode.value = 'welcome'
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  })
 }
 
 function backToSelect() {
   playSfx('back')
-  pendingSection.value = ''
-  viewMode.value = 'select'
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  runComicTransition({ direction: 'reverse' }, () => {
+    pendingSection.value = ''
+    viewMode.value = 'select'
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  })
 }
 </script>
 
@@ -179,12 +312,17 @@ function backToSelect() {
     <TopNavbar
       v-if="viewMode === 'portfolio'"
       :active-section="activeSection"
+      :has-projects="Boolean(selectedCharacter?.projects?.length)"
       :has-certificates="Boolean(selectedCharacter?.certificates?.length)"
       @navigate="handleNavbarNavigate"
     />
 
     <main class="main-stage">
-      <Transition name="screen-fade" mode="out-in">
+      <Transition
+        :name="skipScreenFade ? '' : 'screen-fade'"
+        :css="!skipScreenFade"
+        :mode="skipScreenFade ? undefined : 'out-in'"
+      >
         <WelcomeScreen
           v-if="viewMode === 'welcome'"
           key="welcome"
@@ -211,6 +349,7 @@ function backToSelect() {
           :pending-section="pendingSection"
           @select="handleSelectCharacter"
           @back="backToWelcome"
+          @preview="(id) => (selectPreviewId = id)"
         />
 
         <CharacterPortfolio
@@ -241,11 +380,16 @@ function backToSelect() {
       </Transition>
     </main>
 
-    <Transition name="p5-bg">
-      <BgmPlayer v-if="['welcome', 'select', 'projects'].includes(viewMode)" />
-    </Transition>
+    <!-- Permanently mounted so BGM loops continuously from Intro across every page; button hidden only during Intro -->
+    <BgmPlayer :show-ui="!showIntro" />
 
     <SfxToggle />
+
+    <ElementalTransition ref="elementalRef" />
+
+    <IntroVideoOverlay v-if="showIntro" src="/intro.mp4" @done="handleIntroDone" />
+
+    <ComicPageTransition ref="comicTransRef" />
   </div>
 </template>
 

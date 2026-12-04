@@ -39,7 +39,7 @@ defineProps({
   justify-content: center;
   background: #1a1a1a;
   border: 3px solid #f5f5f5;
-  box-shadow: 6px 6px 0 #e60012;
+  box-shadow: 6px 6px 0 var(--red, #e60012);
 }
 
 .cert-stage.is-expanded {

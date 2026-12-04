@@ -6,8 +6,29 @@
  */
 export const BGM_TRACKS = [
   {
-    id: 'beneath-the-mask',
+    id: 'phantom-anthem',
     code: '01',
+    title: 'Phantom Theme',
+    artist: 'The Phantom Thieves',
+    scene: 'Main Theme — Intro & Portfolio',
+    bpm: 120,
+    audioUrl: '/audio/phantom-anthem.mp3?v=2',
+    synth: {
+      chords: [
+        [293.66, 349.23, 440.0, 523.25],
+        [261.63, 329.63, 392.0, 493.88],
+        [220.0, 261.63, 329.63, 392.0],
+        [246.94, 311.13, 369.99, 440.0],
+      ],
+      bass: [146.83, 130.81, 110.0, 123.47],
+      melody: [587.33, 659.25, 698.46, 659.25, 587.33, 523.25, 587.33, 659.25],
+      leadWave: 'sawtooth',
+      padWave: 'triangle',
+    },
+  },
+  {
+    id: 'beneath-the-mask',
+    code: '02',
     title: 'Beneath the Mask',
     artist: 'Shoji Meguro / Lyn',
     scene: 'Rainy Night Lounge',
@@ -29,7 +50,7 @@ export const BGM_TRACKS = [
   },
   {
     id: 'wake-up',
-    code: '02',
+    code: '03',
     title: 'Wake Up, Get Up, Get Out There',
     artist: 'Shoji Meguro / Lyn',
     scene: 'Phantom Opening',
@@ -51,7 +72,7 @@ export const BGM_TRACKS = [
   },
   {
     id: 'last-surprise',
-    code: '03',
+    code: '04',
     title: 'Last Surprise',
     artist: 'Shoji Meguro / Lyn',
     scene: 'Ambush Battle Groove',
@@ -73,7 +94,7 @@ export const BGM_TRACKS = [
   },
   {
     id: 'life-will-change',
-    code: '04',
+    code: '05',
     title: 'Life Will Change',
     artist: 'Shoji Meguro / Lyn',
     scene: 'Calling Card Heist',
@@ -95,7 +116,7 @@ export const BGM_TRACKS = [
   },
   {
     id: 'tokyo-daylight',
-    code: '05',
+    code: '06',
     title: 'Tokyo Daylight',
     artist: 'Shoji Meguro',
     scene: 'City Stroll',

@@ -35,6 +35,22 @@ const nameWords = computed(() => {
 
 const initials = computed(() => props.character.name.slice(0, 2).toUpperCase())
 const photoFailed = ref(false)
+const hasProjects = computed(() => Boolean(props.character.projects?.length))
+const hasCertificates = computed(() => Boolean(props.character.certificates?.length))
+
+const sectionNumbers = computed(() => {
+  let n = 1
+  const pad = (val) => String(val).padStart(2, '0')
+  const nums = {
+    experience: pad(n++),
+    education: pad(n++),
+  }
+  if (hasProjects.value) nums.projects = pad(n++)
+  nums.skills = pad(n++)
+  if (hasCertificates.value) nums.certificates = pad(n++)
+  nums.contact = pad(n++)
+  return nums
+})
 
 // ---- contact form --------------------------------------------------------------
 const form = reactive({
@@ -213,7 +229,7 @@ defineExpose({ scrollToSection })
     <!-- EXPERIENCE SECTION -->
     <section id="section-experience" class="section-block">
       <div class="p5-heading">
-        <span class="p5-heading__num">01</span>
+        <span class="p5-heading__num">{{ sectionNumbers.experience }}</span>
         <h2 class="p5-heading__title">Experience</h2>
       </div>
       <div class="timeline-list">
@@ -246,7 +262,7 @@ defineExpose({ scrollToSection })
     <!-- EDUCATION SECTION -->
     <section id="section-education" class="section-block">
       <div class="p5-heading">
-        <span class="p5-heading__num">02</span>
+        <span class="p5-heading__num">{{ sectionNumbers.education }}</span>
         <h2 class="p5-heading__title">Education</h2>
       </div>
       <div class="timeline-list">
@@ -267,9 +283,9 @@ defineExpose({ scrollToSection })
     </section>
 
     <!-- PROJECTS SECTION -->
-    <section id="section-projects" class="section-block">
+    <section v-if="hasProjects" id="section-projects" class="section-block">
       <div class="p5-heading">
-        <span class="p5-heading__num">03</span>
+        <span class="p5-heading__num">{{ sectionNumbers.projects }}</span>
         <h2 class="p5-heading__title">Projects</h2>
       </div>
       <div class="two-column">
@@ -285,7 +301,7 @@ defineExpose({ scrollToSection })
     <!-- SKILLS SECTION -->
     <section id="section-skills" class="section-block">
       <div class="p5-heading">
-        <span class="p5-heading__num">04</span>
+        <span class="p5-heading__num">{{ sectionNumbers.skills }}</span>
         <h2 class="p5-heading__title">Skills</h2>
       </div>
       <div v-if="character.skillGroups" class="two-column">
@@ -331,12 +347,12 @@ defineExpose({ scrollToSection })
 
     <!-- CERTIFICATES SECTION -->
     <section
-      v-if="character.certificates?.length"
+      v-if="hasCertificates"
       id="section-certificates"
       class="section-block"
     >
       <div class="p5-heading">
-        <span class="p5-heading__num">05</span>
+        <span class="p5-heading__num">{{ sectionNumbers.certificates }}</span>
         <h2 class="p5-heading__title">Certificates</h2>
       </div>
       <div class="two-column">
@@ -365,7 +381,7 @@ defineExpose({ scrollToSection })
     <!-- CONTACT SECTION -->
     <section id="section-contact" class="section-block">
       <div class="p5-heading">
-        <span class="p5-heading__num">{{ character.certificates?.length ? '06' : '05' }}</span>
+        <span class="p5-heading__num">{{ sectionNumbers.contact }}</span>
         <h2 class="p5-heading__title">Contact</h2>
       </div>
       <div class="contact-grid">
@@ -474,7 +490,7 @@ defineExpose({ scrollToSection })
 }
 
 .roster-chip.is-current {
-  color: var(--paper);
+  color: var(--red-on);
   background: var(--red);
   box-shadow: 4px 4px 0 var(--paper);
 }
@@ -511,7 +527,7 @@ defineExpose({ scrollToSection })
   font-family: var(--font-p5);
   font-size: 3.6rem;
   line-height: 1.15;
-  color: var(--paper);
+  color: var(--red-on);
   background: var(--red);
   border: 3px solid var(--paper);
   box-shadow: 5px 5px 0 var(--ink);
@@ -551,8 +567,8 @@ defineExpose({ scrollToSection })
   font-family: var(--font-p5);
   font-size: 7rem;
   line-height: 1;
-  color: var(--paper);
-  text-shadow: 7px 7px 0 var(--ink);
+  color: var(--red-on);
+  text-shadow: 7px 7px 0 var(--red-on-shadow);
   transform: rotate(-6deg);
 }
 
@@ -616,7 +632,7 @@ defineExpose({ scrollToSection })
 
 .ltr:nth-child(3n + 2) {
   --r: 3deg;
-  color: var(--paper);
+  color: var(--red-on);
   background: var(--red);
 }
 
@@ -682,7 +698,7 @@ defineExpose({ scrollToSection })
   font-size: 0.78rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--red);
+  color: var(--red-on-paper);
 }
 
 .about-detail dd {
@@ -778,6 +794,7 @@ defineExpose({ scrollToSection })
   font-weight: 400;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--red-on);
   background: var(--red);
   transform: skewX(-10deg);
 }
@@ -835,7 +852,7 @@ defineExpose({ scrollToSection })
 
 .skill-bar-fill {
   height: 100%;
-  background: repeating-linear-gradient(-60deg, var(--red) 0 10px, #ff2b3b 10px 14px);
+  background: repeating-linear-gradient(-60deg, var(--red) 0 10px, var(--red-bright) 10px 14px);
 }
 
 /* ---- certificates -------------------------------------------------------- */
@@ -949,6 +966,7 @@ defineExpose({ scrollToSection })
   padding: 6px 12px;
   font-size: 0.82rem;
   font-weight: 700;
+  color: var(--red-on);
   background: var(--red);
 }
 

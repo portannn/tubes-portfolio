@@ -1,7 +1,12 @@
 import { readonly, ref } from 'vue'
+import { prewarmElementalFoley } from '../utils/elementalFoley'
 import {
   playBack,
   playConfirm,
+  playElementBlackFire,
+  playElementDarkLight,
+  playElementLightning,
+  playElementWater,
   playFlip,
   playHover,
   playReveal,
@@ -33,6 +38,10 @@ const SOUNDS = {
   confirm: playConfirm, // open a portfolio or a detail page
   tab: playTab, // move between sections, members or detail pages
   back: playBack, // go back / flip a card back
+  'element-black-fire': playElementBlackFire,
+  'element-lightning': playElementLightning,
+  'element-dark-light': playElementDarkLight,
+  'element-water': playElementWater,
 }
 
 let ctx = null
@@ -76,6 +85,7 @@ function unlock() {
   if (!ctx) {
     ctx = new Ctx()
     loadCustomSounds()
+    prewarmElementalFoley(ctx)
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {})
 }

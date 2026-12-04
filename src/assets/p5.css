@@ -5,7 +5,14 @@
 :root {
   --red: #e60012;
   --red-deep: #7a0009;
-  --red-text: #ff5c68; /* red that stays readable as small text on ink */
+  --red-bright: #ff2b3b;
+  --red-text: #ff5c68; /* accent color that stays readable as small text on ink */
+  --red-on: #f5f5f5; /* text color placed on top of a --red surface */
+  --red-on-shadow: #0f0f0f; /* shadow behind large text on a --red surface */
+  --red-on-paper: #d00010; /* accent label color that stays readable on light paper */
+  --red-title-shadow: #e60012;
+  --red-rgb: 230, 0, 18;
+  --red-hatch: rgba(230, 0, 18, 0.3);
   --ink: #0f0f0f;
   --paper: #f5f5f5;
   --paper-dim: rgba(245, 245, 245, 0.8);
@@ -13,13 +20,14 @@
   --font-p5: 'Anton', 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
 }
 
-/* ink panel with a white edge, a hard shadow and a red tab on the top-left corner */
+/* ink panel with a white edge, a hard shadow and an accent tab on the top-left corner */
 .p5-panel {
   position: relative;
   padding: 26px;
   background: rgba(15, 15, 15, 0.95);
   border: 2px solid var(--paper);
   box-shadow: 8px 8px 0 var(--red-deep);
+  transition: box-shadow 400ms var(--ease);
 }
 
 .p5-panel::before {
@@ -32,6 +40,7 @@
   background: var(--red);
   border: 2px solid var(--paper);
   transform: skewX(-24deg);
+  transition: background-color 400ms var(--ease);
 }
 
 /* skewed button; white by default, turns red on hover */
@@ -61,7 +70,7 @@
 
 .p5-btn:hover,
 .p5-btn:focus-visible {
-  color: var(--paper);
+  color: var(--red-on);
   background: var(--red);
   box-shadow: 5px 5px 0 var(--paper);
   transform: skewX(-8deg) translate(-2px, -2px);
@@ -97,11 +106,12 @@
 }
 
 .p5-tag--red {
+  color: var(--red-on);
   background: var(--red);
   border-color: var(--red);
 }
 
-/* section heading: red number block + white slab */
+/* section heading: accent number block + white slab */
 .p5-heading {
   display: flex;
   align-items: center;
@@ -115,10 +125,13 @@
   font-size: 1.35rem;
   line-height: 1.3;
   letter-spacing: 0.05em;
-  color: var(--paper);
+  color: var(--red-on);
   background: var(--red);
   border: 2px solid var(--paper);
   transform: skewX(-12deg) rotate(-3deg);
+  transition:
+    background-color 400ms var(--ease),
+    color 400ms var(--ease);
 }
 
 .p5-heading__title {
@@ -133,6 +146,7 @@
   background: var(--paper);
   box-shadow: 6px 6px 0 var(--red);
   transform: skewX(-10deg) rotate(-1.2deg);
+  transition: box-shadow 400ms var(--ease);
 }
 
 @media (max-width: 560px) {
@@ -143,6 +157,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .p5-panel,
+  .p5-panel::before,
+  .p5-heading__num,
+  .p5-heading__title,
   .p5-btn {
     transition: none;
   }

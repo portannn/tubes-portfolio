@@ -276,8 +276,8 @@ onUnmounted(() => {
   padding: 36px 24px 96px;
 }
 
-/* below this width the top bar would sit under the sound button in the top-right corner */
-@media (max-width: 1080px) {
+/* below this width the top bar would sit under the music + sound buttons in the top-right corner */
+@media (max-width: 1240px) {
   .detail-page {
     padding-top: 84px;
   }
@@ -313,6 +313,7 @@ onUnmounted(() => {
 .detail-hero {
   padding: 32px;
   margin-bottom: 32px;
+  animation: detailReveal 520ms var(--ease) 100ms backwards;
 }
 
 .hero-badges {
@@ -331,7 +332,7 @@ onUnmounted(() => {
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--paper);
-  text-shadow: 4px 4px 0 var(--red);
+  text-shadow: 4px 4px 0 var(--red-title-shadow, var(--red));
 }
 
 .detail-subtitle {
@@ -387,7 +388,7 @@ onUnmounted(() => {
   font-size: 0.78rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--red);
+  color: var(--red-on-paper);
 }
 
 .cred-value {
@@ -413,7 +414,7 @@ onUnmounted(() => {
 
 .jump-pill:hover .jump-num,
 .jump-pill:focus-visible .jump-num {
-  color: var(--paper);
+  color: var(--red-on);
 }
 
 .detail-sections {
@@ -425,6 +426,7 @@ onUnmounted(() => {
 .detail-section-card {
   scroll-margin-top: 28px;
   padding: 30px 28px;
+  animation: detailReveal 520ms var(--ease) 180ms backwards;
 }
 
 .sec-header {
@@ -482,7 +484,7 @@ onUnmounted(() => {
 
 .pager-btn:hover,
 .pager-btn:focus-visible {
-  color: var(--paper);
+  color: var(--red-on);
   background: var(--red);
   box-shadow: 6px 6px 0 var(--paper);
   transform: translate(-3px, -3px);
@@ -493,12 +495,12 @@ onUnmounted(() => {
   font-size: 0.85rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--red);
+  color: var(--red-on-paper);
 }
 
 .pager-btn:hover .pager-dir,
 .pager-btn:focus-visible .pager-dir {
-  color: var(--paper);
+  color: var(--red-on);
 }
 
 .pager-title {
@@ -518,7 +520,19 @@ onUnmounted(() => {
   }
 }
 
+@keyframes detailReveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .detail-hero,
+  .detail-section-card {
+    animation: none;
+  }
+
   .pager-btn {
     transition: none;
   }
