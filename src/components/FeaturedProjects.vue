@@ -8,7 +8,7 @@ const emit = defineEmits(['openProject', 'showAll', 'backToTop'])
 
 const { slides, active, total, go } = useFeaturedProjects()
 
-const currentTitle = computed(() => slides[active.value]?.project.title ?? '')
+const currentTitle = computed(() => slides.value[active.value]?.project.title ?? '')
 
 // The slides sit side by side in a scroll-snapping row, so swiping is the browser's own
 // scrolling. Arrows, dots and keys scroll that row; swiping reports back through `scroll`.

@@ -1,15 +1,9 @@
-export const NAV_ITEMS = [
-  { id: 'about', label: 'About' },
-  { id: 'experience', label: 'Experience' },
-  { id: 'education', label: 'Education' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'skills', label: 'Skills' },
-  { id: 'contact', label: 'Contact' },
-]
-
 /**
- * Character roster data for the portfolio.
- * Customize bios, avatarUrl, projects, experience, and contact details below.
+ * Team data: bios, avatarUrl, projects, experience, contact details.
+ *
+ * The site loads the roster from the API (mockapi.io). This file is the source that
+ * scripts/seed-mockapi.mjs uploads, and the "Use offline copy" fallback. After editing it,
+ * run the seed script again so the API has the same data.
  */
 export const CHARACTERS = [
   {

@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import ProjectCard from './ProjectCard.vue'
 import {
   ALL_GROUPS,
@@ -8,7 +8,7 @@ import {
   useProjectShowcase,
 } from '../composables/useProjectShowcase'
 import { playSfx } from '../composables/useSfx'
-import { CHARACTERS } from '../data/characters'
+import { useCharacters } from '../composables/useCharacters'
 
 /** The "All Projects" screen: every member's projects with search and filters. */
 const props = defineProps({
@@ -21,7 +21,10 @@ const emit = defineEmits(['openProject', 'openMember', 'back'])
 const { query, group, member, results, groupCounts, isFiltered, total, reset } =
   useProjectShowcase()
 
-const membersWithProjects = CHARACTERS.filter((person) => person.projects?.length)
+const { characters } = useCharacters()
+const membersWithProjects = computed(() =>
+  characters.value.filter((person) => person.projects?.length)
+)
 
 function pickGroup(name) {
   if (group.value === name) return

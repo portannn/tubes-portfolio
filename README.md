@@ -16,9 +16,25 @@ Interactive dark-aurora team portfolio built with **Vue 3** and **Vite**.
 
 ```bash
 npm install
+cp .env.example .env    # then fill in VITE_MOCKAPI_URL (see below)
 npm run dev
 ```
 
+## Team data API (mockapi.io)
+
+The roster (names, bios, experience, projects, contact, ...) is loaded from a [mockapi.io](https://mockapi.io) resource when the site starts: `GET {VITE_MOCKAPI_URL}/characters`.
+
+1. Create a mockapi.io project and a resource named **`characters`**.
+2. Put the project's address in `.env`: `VITE_MOCKAPI_URL=https://<project-id>.mockapi.io` (plus its prefix, such as `/api/v1`, if the project has one). The full resource URL ending in `/characters` works too.
+3. Upload the data: `node scripts/seed-mockapi.mjs` (add `--replace` to overwrite existing records, `--dry-run` to only preview). The script reads every record back and checks it arrived unchanged.
+4. Restart `npm run dev` after changing `.env`.
+
+mockapi gives each record its own numeric `id`, so a member's id (`dio`, `fahmi`, ...) is stored as `slug`, and `order` keeps the roster order.
+
+The site shows a **loading** screen while waiting, an **error** screen (no connection, timeout after 10 s, HTTP error, bad data, missing config) with *Try again*, and an **empty** screen when the list is empty. *Use offline copy* falls back to the data bundled in `src/data/characters.js`, marked with an "Offline data" badge.
+
+Code: `src/services/charactersApi.js` (request), `src/composables/useCharacters.js` (shared state), `src/components/ApiStatusScreen.vue` (loading / error / empty).
+
 ## Customization
 
-Edit `src/data/characters.js` to update names, roles, bios, `avatarUrl`, experience, education, projects, skills, certificates, and contact links for each member.
+Edit `src/data/characters.js` to update names, roles, bios, `avatarUrl`, experience, education, projects, skills, certificates, and contact links for each member, then run `node scripts/seed-mockapi.mjs --replace` so the API has the same data.
