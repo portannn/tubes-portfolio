@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { playSfx } from '../composables/useSfx'
-import { CHARACTERS } from '../data/characters'
+import { useCharacters } from '../composables/useCharacters'
 import { TEAM } from '../data/team'
 import FeaturedProjects from './FeaturedProjects.vue'
 import ColumnsGrid from './welcome/ColumnsGrid.vue'
@@ -14,6 +14,8 @@ const emit = defineEmits(['enter', 'openProject', 'showAll', 'reading'])
 // 'shards'  = four irregular glass-shard panels around a shattered red centre
 // 'columns' = four slanted full-height columns drawn on the background (default)
 // Switch by changing DEFAULT_LAYOUT, passing the `layout` prop, or opening the site with ?layout=shards
+const { characters } = useCharacters()
+
 const DEFAULT_LAYOUT = 'shards'
 const LAYOUTS = { shards: ShardsGrid, columns: ColumnsGrid }
 
@@ -148,7 +150,7 @@ onUnmounted(() => {
       </div>
 
       <!-- The team grid. Two layouts are available; see DEFAULT_LAYOUT. -->
-      <component :is="GridComponent" :characters="CHARACTERS" @enter="handleEnter" />
+      <component :is="GridComponent" :characters="characters" @enter="handleEnter" />
     </section>
 
     <FeaturedProjects

@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { NAV_ITEMS } from '../data/characters'
+import { NAV_ITEMS } from '../data/navigation'
 
 const props = defineProps({
   activeSection: {

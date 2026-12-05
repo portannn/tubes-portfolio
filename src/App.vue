@@ -4,6 +4,7 @@ import BgmPlayer from './components/BgmPlayer.vue'
 import CharacterPortfolio from './components/CharacterPortfolio.vue'
 import CharacterSelect from './components/CharacterSelect.vue'
 import ComicPageTransition from './components/ComicPageTransition.vue'
+import DataSourceBadge from './components/DataSourceBadge.vue'
 import DetailPage from './components/DetailPage.vue'
 import ElementalTransition from './components/ElementalTransition.vue'
 import IntroVideoOverlay from './components/IntroVideoOverlay.vue'
@@ -13,7 +14,8 @@ import SfxToggle from './components/SfxToggle.vue'
 import TopNavbar from './components/TopNavbar.vue'
 import WelcomeScreen from './components/WelcomeScreen.vue'
 import { installSfx, playSfx } from './composables/useSfx'
-import { CHARACTERS } from './data/characters'
+import ApiStatusScreen from './components/ApiStatusScreen.vue'
+import { useCharacters } from './composables/useCharacters'
 import { TEAM } from './data/team'
 
 const viewMode = ref('welcome') // 'welcome' | 'select' | 'projects' | 'portfolio' | 'detail'
@@ -29,6 +31,10 @@ const skipScreenFade = ref(false)
 const welcomeReading = ref(false) // the welcome screen's featured projects are in view
 const returnScroll = ref(null) // where to scroll to after coming back from a project
 
+// team data from the API (mockapi.io); the screens only render once it is ready
+const { characters, status: dataStatus, findCharacter, load: loadCharacters } = useCharacters()
+loadCharacters()
+
 const detailState = reactive({
   kind: 'experience', // 'experience' | 'project' | 'certificate'
   index: 0,
@@ -37,7 +43,7 @@ const detailState = reactive({
 })
 
 const selectedCharacter = computed(
-  () => CHARACTERS.find((item) => item.id === selectedId.value) ?? null
+  () => findCharacter(selectedId.value)
 )
 
 const THEME_VAR_MAP = {
@@ -58,7 +64,7 @@ const activeCharacterTheme = computed(() => {
     return selectedCharacter.value.theme ?? null
   }
   if (viewMode.value === 'select' && selectPreviewId.value) {
-    const previewCharacter = CHARACTERS.find((item) => item.id === selectPreviewId.value)
+    const previewCharacter = findCharacter(selectPreviewId.value)
     return previewCharacter?.theme ?? null
   }
   return null
@@ -189,7 +195,7 @@ function handleSwitchCharacter(characterId) {
 }
 
 function runElementalTransition(characterId, onSwap) {
-  const char = CHARACTERS.find((item) => item.id === characterId) ?? selectedCharacter.value
+  const char = findCharacter(characterId) ?? selectedCharacter.value
   const element = char?.element || 'black-fire'
   const token = ++transitionSeq
 
@@ -318,7 +324,11 @@ function backToSelect() {
     />
 
     <main class="main-stage">
+      <!-- loading / error / empty state of the team data -->
+      <ApiStatusScreen v-if="dataStatus !== 'ready'" />
+
       <Transition
+        v-else
         :name="skipScreenFade ? '' : 'screen-fade'"
         :css="!skipScreenFade"
         :mode="skipScreenFade ? undefined : 'out-in'"
@@ -345,7 +355,7 @@ function backToSelect() {
         <CharacterSelect
           v-else-if="viewMode === 'select'"
           key="select"
-          :characters="CHARACTERS"
+          :characters="characters"
           :pending-section="pendingSection"
           @select="handleSelectCharacter"
           @back="backToWelcome"
@@ -357,7 +367,7 @@ function backToSelect() {
           ref="portfolioRef"
           key="portfolio"
           :character="selectedCharacter"
-          :all-characters="CHARACTERS"
+          :all-characters="characters"
           :initial-section="pendingSection"
           @back-to-select="backToSelect"
           @switch-character="handleSwitchCharacter"
@@ -384,6 +394,8 @@ function backToSelect() {
     <BgmPlayer :show-ui="!showIntro" />
 
     <SfxToggle />
+
+    <DataSourceBadge />
 
     <ElementalTransition ref="elementalRef" />
 
