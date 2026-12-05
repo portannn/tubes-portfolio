@@ -1,5 +1,8 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { BGM_TRACKS } from '../data/bgmTracks'
+import { BGM_TARGET_LUFS, BGM_TRACKS, DEFAULT_TRACK_ID, UNMEASURED_LUFS } from '../data/bgmTracks'
+
+// music fades in over this long instead of starting at full level
+const FADE_IN_MS = 2500
 
 /**
  * Dual-mode Persona 5 BGM player composable:
@@ -7,9 +10,9 @@ import { BGM_TRACKS } from '../data/bgmTracks'
  * 2. Falls back to a built-in Web Audio API acid-jazz synth loop when no MP3 is present.
  */
 export function useBgmPlayer() {
-  const currentIndex = ref(0)
+  const currentIndex = ref(Math.max(0, BGM_TRACKS.findIndex((track) => track.id === DEFAULT_TRACK_ID)))
   const isPlaying = ref(false)
-  const volume = ref(0.45)
+  const volume = ref(0.35)
   const isMuted = ref(false)
   const playbackMode = ref('synth') // 'local' | 'mp3' | 'synth'
   const customFiles = ref({}) // { [trackId]: { url, name } }
@@ -18,6 +21,13 @@ export function useBgmPlayer() {
   const currentTrack = computed(() => BGM_TRACKS[currentIndex.value] ?? BGM_TRACKS[0])
 
   const effectiveVolume = computed(() => (isMuted.value ? 0 : volume.value))
+
+  // the slider times the gain that brings the file to BGM_TARGET_LUFS (see bgmTracks.js)
+  function outputVolume(track = currentTrack.value) {
+    const loudness = customFiles.value[track?.id] ? UNMEASURED_LUFS : track?.loudness ?? UNMEASURED_LUFS
+    const gain = Math.min(1, 10 ** ((BGM_TARGET_LUFS - loudness) / 20))
+    return effectiveVolume.value * gain
+  }
 
   const activeSourceLabel = computed(() => {
     if (playbackMode.value === 'local') return 'LOCAL'
@@ -35,6 +45,33 @@ export function useBgmPlayer() {
   let pendingAutoUnlock = true
   let unlockListenersAttached = false
   const audioAvailabilityCache = new Map()
+  let fadeTimer = null
+
+  function cancelFade() {
+    if (fadeTimer !== null) {
+      clearInterval(fadeTimer)
+      fadeTimer = null
+    }
+  }
+
+  // call before el.play(): playback starts silent and fadeIn() raises it once it is running
+  function muteForFadeIn(el) {
+    cancelFade()
+    el.volume = 0
+  }
+
+  // ramps from silence to outputVolume(); reads it every step, so slider moves during the fade count
+  function fadeIn() {
+    const el = audioEl
+    if (!el) return
+    cancelFade()
+    const start = performance.now()
+    fadeTimer = setInterval(() => {
+      const t = Math.min(1, (performance.now() - start) / FADE_IN_MS)
+      el.volume = outputVolume() * t * t
+      if (t >= 1) cancelFade()
+    }, 40)
+  }
 
   function getAudioElement() {
     if (!audioEl && typeof Audio !== 'undefined') {
@@ -46,6 +83,7 @@ export function useBgmPlayer() {
   }
 
   function stopAudioElement() {
+    cancelFade()
     if (!audioEl) return
     audioEl.pause()
     audioEl.removeAttribute('src')
@@ -223,10 +261,11 @@ export function useBgmPlayer() {
       el.src = track.audioUrl
     }
     el.loop = true
-    el.volume = effectiveVolume.value
+    muteForFadeIn(el)
     const p = el.play()
     if (p && typeof p.then === 'function') {
       p.then(() => {
+        fadeIn()
         pendingAutoUnlock = false
         isPlaying.value = true
         playbackMode.value = customFiles.value[track.id] ? 'local' : 'mp3'
@@ -235,6 +274,7 @@ export function useBgmPlayer() {
         // Keep listener armed until a trusted interaction succeeds
       })
     } else {
+      fadeIn()
       pendingAutoUnlock = false
       isPlaying.value = true
       playbackMode.value = 'mp3'
@@ -262,10 +302,11 @@ export function useBgmPlayer() {
         el.src = custom.url
       }
       el.loop = true
-      el.volume = effectiveVolume.value
+      muteForFadeIn(el)
       try {
         await el.play()
         if (token !== playGeneration) return
+        fadeIn()
         pendingAutoUnlock = false
         removeUnlockListeners()
         playbackMode.value = 'local'
@@ -286,12 +327,13 @@ export function useBgmPlayer() {
         el.src = track.audioUrl
       }
       el.loop = true
-      el.volume = effectiveVolume.value
+      muteForFadeIn(el)
       playbackMode.value = 'mp3'
       if (!isPlaying.value && !isAuto) return
       try {
         await el.play()
         if (token !== playGeneration) return
+        fadeIn()
         pendingAutoUnlock = false
         isPlaying.value = true
         removeUnlockListeners()
@@ -380,17 +422,19 @@ export function useBgmPlayer() {
     await play()
   }
 
-  watch(effectiveVolume, (val) => {
-    if (audioEl) {
-      audioEl.volume = val
+  watch([effectiveVolume, currentTrack, customFiles], () => {
+    // while fading in, the fade picks up the new level by itself
+    if (audioEl && fadeTimer === null && !audioEl.paused) {
+      audioEl.volume = outputVolume()
     }
+    const val = effectiveVolume.value
     if (masterGain && audioCtx && isPlaying.value && playbackMode.value === 'synth') {
       masterGain.gain.setTargetAtTime(val * 0.32, audioCtx.currentTime, 0.04)
     }
   })
 
   onMounted(async () => {
-    // Immediately attempt auto-start of Track 01 (Phantom Theme) right from the Intro!
+    // Immediately attempt auto-start of the default track (DEFAULT_TRACK_ID) right from the Intro!
     // Attach gesture unlock right away so even a click during HEAD check starts the MP3 instantly.
     attachUnlockListeners()
     const entries = await Promise.all(

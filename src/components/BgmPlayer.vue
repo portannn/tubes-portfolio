@@ -100,7 +100,7 @@ function handleSelectTrack(idx) {
 
 function handleVolumeInput(event) {
   const val = parseFloat(event.target.value)
-  volume.value = Number.isFinite(val) ? val : 0.45
+  volume.value = Number.isFinite(val) ? val : 0.35
   if (val > 0 && isMuted.value) {
     toggleMute()
   }
