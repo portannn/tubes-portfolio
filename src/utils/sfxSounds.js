@@ -3,6 +3,7 @@
  * Each play* function schedules one sound on the given AudioContext, starting now.
  * When and whether they play is decided in composables/useSfx.js.
  */
+import { playElementalFoley } from "./elementalFoley";
 
 // Shared musical scale: F Dorian (Hz)
 const SCALE = {
@@ -421,4 +422,21 @@ export function playBack(ctx) {
     duration: 0.085,
     peakGain: 0.038,
   });
+}
+
+// 8. Elemental detail transitions — physical-modeling stereo anime/comic foley buffers.
+export function playElementBlackFire(ctx) {
+  playElementalFoley(ctx, "black-fire", 0.96);
+}
+
+export function playElementLightning(ctx) {
+  playElementalFoley(ctx, "lightning", 0.98);
+}
+
+export function playElementDarkLight(ctx) {
+  playElementalFoley(ctx, "dark-light", 0.98);
+}
+
+export function playElementWater(ctx) {
+  playElementalFoley(ctx, "water", 0.96);
 }

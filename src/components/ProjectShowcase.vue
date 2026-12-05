@@ -21,6 +21,8 @@ const emit = defineEmits(['openProject', 'openMember', 'back'])
 const { query, group, member, results, groupCounts, isFiltered, total, reset } =
   useProjectShowcase()
 
+const membersWithProjects = CHARACTERS.filter((person) => person.projects?.length)
+
 function pickGroup(name) {
   if (group.value === name) return
   group.value = name
@@ -78,7 +80,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           <label for="project-member">Member</label>
           <select id="project-member" v-model="member" @change="playSfx('tab')">
             <option :value="ALL_MEMBERS">All members</option>
-            <option v-for="person in CHARACTERS" :key="person.id" :value="person.id">
+            <option v-for="person in membersWithProjects" :key="person.id" :value="person.id">
               {{ person.name }}
             </option>
           </select>

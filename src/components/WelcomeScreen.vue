@@ -136,16 +136,9 @@ onUnmounted(() => {
 
         <p class="welcome-description">{{ TEAM.summary }}</p>
 
-        <div class="team-focus">
-          <h2 class="focus-label">Team Focus</h2>
-          <ul class="focus-list">
-            <li v-for="item in TEAM.focus" :key="item" class="p5-tag p5-tag--solid">{{ item }}</li>
-          </ul>
-        </div>
-
         <div class="enter-action">
           <button type="button" class="start-btn" @click="handleEnter">
-            <span class="key" aria-hidden="true">ENTER</span>
+            <span class="start-label">ENTER</span>
           </button>
           <button type="button" class="p5-btn projects-btn" @click="showProjects">
             <span>Projects</span>
@@ -281,35 +274,6 @@ onUnmounted(() => {
   animation: riseIn 520ms var(--ease) 700ms backwards;
 }
 
-.team-focus {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-top: 18px;
-  animation: riseIn 520ms var(--ease) 780ms backwards;
-}
-
-.focus-label {
-  padding: 2px 12px 0;
-  font-family: var(--font-p5);
-  font-size: 0.95rem;
-  font-weight: 400;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--paper);
-  background: var(--ink);
-  border: 2px solid var(--paper);
-  transform: skewX(-10deg);
-}
-
-.focus-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  list-style: none;
-}
-
 /* ---- start button ------------------------------------------------------- */
 .enter-action {
   margin-top: 30px;
@@ -335,11 +299,11 @@ onUnmounted(() => {
   overflow: hidden;
   display: inline-flex;
   align-items: center;
-  gap: 0.9em;
-  padding: 0.5em 1.1em 0.45em 1.3em;
+  justify-content: center;
+  padding: 0.5em 1.4em 0.45em;
   font-family: var(--font-p5);
   font-size: clamp(1.2rem, 2vw, 1.6rem);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   background: var(--ink);
   color: var(--paper);
   border: 3px solid var(--paper);
@@ -366,18 +330,6 @@ onUnmounted(() => {
 
 .start-label {
   position: relative;
-}
-
-.key {
-  position: relative;
-  padding: 0.35em 0.6em;
-  font-family: var(--font-sans);
-  font-size: 0.45em;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  background: var(--red);
-  color: var(--paper);
-  animation: blink 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 .start-btn:hover,
@@ -474,16 +426,6 @@ onUnmounted(() => {
   }
 }
 
-@keyframes blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
-  }
-}
-
 /* ---- responsive --------------------------------------------------------- */
 /* short laptop screens: tighten the text column so it stays within one view */
 @media (min-width: 901px) and (max-height: 760px) {
@@ -493,10 +435,6 @@ onUnmounted(() => {
 
   .slab {
     margin-bottom: 14px;
-  }
-
-  .team-focus {
-    margin-top: 12px;
   }
 
   .enter-action {
@@ -520,9 +458,7 @@ onUnmounted(() => {
     max-width: 560px;
   }
 
-  .ransom,
-  .team-focus,
-  .focus-list {
+  .ransom {
     justify-content: center;
   }
 
@@ -538,11 +474,9 @@ onUnmounted(() => {
   .ltr,
   .slab,
   .welcome-description,
-  .team-focus,
   .start-btn,
   .projects-btn,
   .hint,
-  .key,
   .start-btn::after {
     animation: none;
   }

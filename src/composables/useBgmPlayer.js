@@ -32,13 +32,15 @@ export function useBgmPlayer() {
   let synthStep = 0
   let noiseBuffer = null
   let playGeneration = 0
+  let pendingAutoUnlock = true
+  let unlockListenersAttached = false
   const audioAvailabilityCache = new Map()
 
   function getAudioElement() {
     if (!audioEl && typeof Audio !== 'undefined') {
       audioEl = new Audio()
       audioEl.loop = true
-      audioEl.preload = 'none'
+      audioEl.preload = 'auto'
     }
     return audioEl
   }
@@ -199,7 +201,56 @@ export function useBgmPlayer() {
     }
   }
 
-  async function startTrackPlayback(track) {
+  function removeUnlockListeners() {
+    if (!unlockListenersAttached || typeof window === 'undefined') return
+    unlockListenersAttached = false
+    window.removeEventListener('pointerdown', handleFirstGesture, true)
+    window.removeEventListener('keydown', handleFirstGesture, true)
+    window.removeEventListener('touchstart', handleFirstGesture, true)
+  }
+
+  function handleFirstGesture() {
+    if (!pendingAutoUnlock) {
+      removeUnlockListeners()
+      return
+    }
+    const track = currentTrack.value
+    const el = getAudioElement()
+    if (!el || !track?.audioUrl) return
+
+    // Synchronously start playback inside the user gesture so browser autoplay policy unlocks immediately
+    if (!el.src || !el.src.endsWith(track.audioUrl)) {
+      el.src = track.audioUrl
+    }
+    el.loop = true
+    el.volume = effectiveVolume.value
+    const p = el.play()
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        pendingAutoUnlock = false
+        isPlaying.value = true
+        playbackMode.value = customFiles.value[track.id] ? 'local' : 'mp3'
+        removeUnlockListeners()
+      }).catch(() => {
+        // Keep listener armed until a trusted interaction succeeds
+      })
+    } else {
+      pendingAutoUnlock = false
+      isPlaying.value = true
+      playbackMode.value = 'mp3'
+      removeUnlockListeners()
+    }
+  }
+
+  function attachUnlockListeners() {
+    if (unlockListenersAttached || typeof window === 'undefined') return
+    unlockListenersAttached = true
+    window.addEventListener('pointerdown', handleFirstGesture, { capture: true, passive: true })
+    window.addEventListener('keydown', handleFirstGesture, { capture: true, passive: true })
+    window.addEventListener('touchstart', handleFirstGesture, { capture: true, passive: true })
+  }
+
+  async function startTrackPlayback(track, { isAuto = false } = {}) {
     const token = ++playGeneration
     const custom = customFiles.value[track.id]
 
@@ -207,11 +258,16 @@ export function useBgmPlayer() {
       stopSynth()
       const el = getAudioElement()
       if (!el || token !== playGeneration) return
-      el.src = custom.url
+      if (el.src !== custom.url) {
+        el.src = custom.url
+      }
+      el.loop = true
       el.volume = effectiveVolume.value
       try {
         await el.play()
         if (token !== playGeneration) return
+        pendingAutoUnlock = false
+        removeUnlockListeners()
         playbackMode.value = 'local'
         return
       } catch {
@@ -220,34 +276,53 @@ export function useBgmPlayer() {
     }
 
     const serverOk = await hasServerAudio(track.audioUrl)
-    if (token !== playGeneration || !isPlaying.value) return
+    if (token !== playGeneration) return
 
     if (serverOk) {
       stopSynth()
       const el = getAudioElement()
       if (!el) return
-      el.src = track.audioUrl
+      if (!el.src || !el.src.endsWith(track.audioUrl)) {
+        el.src = track.audioUrl
+      }
+      el.loop = true
       el.volume = effectiveVolume.value
+      playbackMode.value = 'mp3'
+      if (!isPlaying.value && !isAuto) return
       try {
         await el.play()
         if (token !== playGeneration) return
-        playbackMode.value = 'mp3'
+        pendingAutoUnlock = false
+        isPlaying.value = true
+        removeUnlockListeners()
         return
       } catch {
         if (token !== playGeneration) return
+        // Browser blocked unmuted autoplay before first gesture — wait cleanly to unlock real MP3 (do NOT fall back to synth!)
+        isPlaying.value = false
+        if (isAuto) {
+          pendingAutoUnlock = true
+          attachUnlockListeners()
+        }
+        return
       }
     }
 
+    if (!isPlaying.value) return
     startSynth(track)
   }
 
   async function play() {
+    pendingAutoUnlock = false
+    removeUnlockListeners()
     isPlaying.value = true
     await startTrackPlayback(currentTrack.value)
   }
 
   function pause() {
     playGeneration++
+    pendingAutoUnlock = false
+    removeUnlockListeners()
     isPlaying.value = false
     stopAudioElement()
     stopSynth()
@@ -315,17 +390,22 @@ export function useBgmPlayer() {
   })
 
   onMounted(async () => {
+    // Immediately attempt auto-start of Track 01 (Phantom Theme) right from the Intro!
+    // Attach gesture unlock right away so even a click during HEAD check starts the MP3 instantly.
+    attachUnlockListeners()
     const entries = await Promise.all(
       BGM_TRACKS.map(async (track) => [track.id, await hasServerAudio(track.audioUrl)])
     )
     serverAudioMap.value = Object.fromEntries(entries)
-    if (!isPlaying.value && !customFiles.value[currentTrack.value.id]) {
-      playbackMode.value = serverAudioMap.value[currentTrack.value.id] ? 'mp3' : 'synth'
+    if (pendingAutoUnlock && !isPlaying.value) {
+      await startTrackPlayback(currentTrack.value, { isAuto: true })
     }
   })
 
   onUnmounted(() => {
     playGeneration++
+    pendingAutoUnlock = false
+    removeUnlockListeners()
     stopAudioElement()
     stopSynth()
     if (audioCtx) {

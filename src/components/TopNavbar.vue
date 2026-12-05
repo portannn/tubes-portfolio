@@ -7,6 +7,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  hasProjects: {
+    type: Boolean,
+    default: true,
+  },
   hasCertificates: {
     type: Boolean,
     default: false,
@@ -16,12 +20,15 @@ const props = defineProps({
 const emit = defineEmits(['navigate'])
 
 const visibleItems = computed(() => {
+  const items = props.hasProjects
+    ? [...NAV_ITEMS]
+    : NAV_ITEMS.filter((item) => item.id !== 'projects')
   if (props.hasCertificates) {
-    const items = [...NAV_ITEMS]
-    items.splice(5, 0, { id: 'certificates', label: 'Certificates' })
-    return items
+    const contactIdx = items.findIndex((item) => item.id === 'contact')
+    const insertAt = contactIdx === -1 ? items.length : contactIdx
+    items.splice(insertAt, 0, { id: 'certificates', label: 'Certificates' })
   }
-  return NAV_ITEMS
+  return items
 })
 </script>
 
@@ -70,6 +77,7 @@ const visibleItems = computed(() => {
   border: 2px solid var(--paper);
   box-shadow: 5px 5px 0 var(--red);
   transform: skewX(-8deg);
+  transition: box-shadow 400ms var(--ease);
 }
 
 .nav-list {
@@ -109,14 +117,14 @@ const visibleItems = computed(() => {
 }
 
 .nav-link.is-active {
-  color: var(--paper);
+  color: var(--red-on);
   background: var(--red);
 }
 
-/* below this width the bar would run under the sound button in the top-right corner */
-@media (max-width: 920px) {
+/* below this width the bar would run under the music + sound buttons in the top-right corner */
+@media (max-width: 1040px) {
   .navbar-wrapper {
-    padding-right: 76px;
+    padding-right: 132px;
   }
 }
 
@@ -146,10 +154,12 @@ const visibleItems = computed(() => {
 @media (max-width: 560px) {
   .navbar-wrapper {
     top: 12px;
+    padding-right: 116px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .navbar-pill,
   .nav-link {
     transition: none;
   }

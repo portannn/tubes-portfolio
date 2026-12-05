@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import CharacterAvatar from './CharacterAvatar.vue'
+import { playSfx } from '../composables/useSfx'
 import { createSpring } from '../composables/useSpring'
 
 /**
@@ -31,6 +32,14 @@ const emit = defineEmits(['select', 'open'])
 
 const frontRef = ref(null)
 const photoFailed = ref(false)
+const frontArtFailed = ref(false)
+const showingFront = ref(false)
+
+function flipCardFace() {
+  if (!props.selected) return
+  showingFront.value = !showingFront.value
+  playSfx('flip')
+}
 
 watch(
   () => props.character.avatarUrl,
@@ -39,7 +48,16 @@ watch(
   }
 )
 
+const frontArtSrc = computed(
+  () => props.character.cardFrontUrl || props.character.teaserAvatarUrl || ''
+)
+
+watch(frontArtSrc, () => {
+  frontArtFailed.value = false
+})
+
 const hasPhoto = computed(() => Boolean(props.character.avatarUrl) && !photoFailed.value)
+const hasFrontArt = computed(() => Boolean(frontArtSrc.value) && !frontArtFailed.value)
 
 const initials = computed(() => {
   const words = (props.character.name || '').trim().split(/\s+/).filter(Boolean)
@@ -49,6 +67,22 @@ const initials = computed(() => {
 })
 
 const letters = computed(() => Array.from((props.character.name || '').toUpperCase()))
+const slashDisplayName = computed(() =>
+  (props.character.fullName || props.character.name || '').toUpperCase()
+)
+
+const cardThemeStyle = computed(() => {
+  const t = props.character.theme
+  if (!t) return {}
+  return {
+    '--char-accent': t.accent,
+    '--char-deep': t.deep,
+    '--char-on': t.onAccent,
+    '--char-on-shadow': t.onAccentShadow || '#0f0f0f',
+    '--char-on-paper': t.onPaper,
+    '--char-rgb': t.rgb,
+  }
+})
 
 // ---- pointer-driven 3D tilt + parallax -----------------------------------------
 // The pointer position inside the card (-1..1 on both axes) and a hover amount (0..1) are the
@@ -78,7 +112,7 @@ const spring = createSpring(3, ([x, y, hover]) => {
 const clamp = (v) => Math.max(-1, Math.min(1, v))
 
 function onPointerMove(event) {
-  if (event.pointerType !== 'mouse' || reduceMotion?.matches) return
+  if (props.dimmed || event.pointerType !== 'mouse' || reduceMotion?.matches) return
   // the wrapper is not rotated by .tilt, so its rect is stable while tilting
   const rect = hostRef.value?.getBoundingClientRect()
   if (!rect || !rect.width || !rect.height) return
@@ -90,6 +124,13 @@ function onPointerMove(event) {
 function onPointerLeave() {
   spring.to([0, 0, 0], RELEASE)
 }
+
+watch(
+  () => props.dimmed,
+  (isDimmed) => {
+    if (isDimmed) spring.to([0, 0, 0], RELEASE)
+  }
+)
 
 onBeforeUnmount(() => spring.stop())
 
@@ -103,7 +144,12 @@ const rand = (min, max) => min + Math.random() * (max - min)
 watch(
   () => props.selected,
   (isSelected) => {
-    if (!isSelected || reduceMotion?.matches) return
+    if (!isSelected) {
+      showingFront.value = false
+      return
+    }
+    showingFront.value = false
+    if (reduceMotion?.matches) return
     sparks.value = Array.from({ length: 14 }, (_, i) => ({
       id: i,
       angle: (360 / 14) * i + rand(-12, 12),
@@ -125,53 +171,111 @@ defineExpose({
   <div
     ref="hostRef"
     class="card"
-    :class="{ 'is-selected': selected, 'is-dimmed': dimmed }"
+    :class="{
+      'is-selected': selected,
+      'is-dimmed': dimmed,
+      'is-flipped-front': selected && showingFront,
+    }"
     :data-character-id="character.id"
+    :style="cardThemeStyle"
     @pointermove="onPointerMove"
     @pointerleave="onPointerLeave"
   >
+    <span class="card-slash" aria-hidden="true">
+      <span class="card-slash__marquee">
+        <span class="card-slash__track">
+          <span v-for="n in 28" :key="n" class="card-slash__item">
+            <span class="card-slash__name">{{ slashDisplayName }}</span>
+            <span class="card-slash__sep">★</span>
+            <span class="card-slash__code">{{ character.code }}</span>
+            <span class="card-slash__sep">★</span>
+          </span>
+        </span>
+      </span>
+      <span class="card-slash__sheen"></span>
+    </span>
     <div ref="tiltRef" class="tilt">
       <span class="cast" aria-hidden="true"></span>
       <div class="flip">
         <!-- FRONT -->
-        <button
-          ref="frontRef"
-          type="button"
-          class="face front"
-          :aria-pressed="selected"
-          :aria-label="`${character.name}, ${character.role}`"
-          @click="emit('select', character.id)"
+        <div
+          class="face front-wrap"
+          :inert="dimmed || (selected && !showingFront)"
+          :aria-hidden="selected && !showingFront ? 'true' : null"
         >
-          <span class="frame" aria-hidden="true"></span>
+          <button
+            ref="frontRef"
+            type="button"
+            class="front"
+            :tabindex="dimmed || (selected && !showingFront) ? -1 : null"
+            :aria-pressed="selected"
+            :aria-label="`${character.name}, ${character.role}`"
+            @click="emit('select', character.id)"
+          >
+            <span class="frame" aria-hidden="true"></span>
 
-          <span class="num" aria-hidden="true">{{ character.code }}</span>
+            <span class="num" aria-hidden="true">{{ character.code }}</span>
 
-          <span class="icon" aria-hidden="true">
-            <span class="icon-inner"><CharacterAvatar :character="character" size="md" prefer-teaser /></span>
-          </span>
-
-          <span class="front-text" aria-hidden="true">
-            <span class="name">
-              <span v-for="(letter, i) in letters" :key="i" class="ltr">{{ letter }}</span>
+            <span class="icon" aria-hidden="true">
+              <img
+                v-if="hasFrontArt"
+                class="front-art"
+                :src="frontArtSrc"
+                alt=""
+                draggable="false"
+                @error="frontArtFailed = true"
+              />
+              <span v-else class="icon-inner"><CharacterAvatar :character="character" size="md" prefer-teaser /></span>
             </span>
-            <span class="role">{{ character.role }}</span>
-          </span>
 
-          <span class="fx" aria-hidden="true">
-            <i class="glare"></i>
-            <i class="shine"></i>
-            <i class="rim"></i>
-          </span>
+            <span class="front-text" aria-hidden="true">
+              <span class="name">
+                <span v-for="(letter, i) in letters" :key="i" class="ltr">{{ letter }}</span>
+              </span>
+              <span class="role">{{ character.role }}</span>
+            </span>
 
-          <span class="dim dim-sat" aria-hidden="true"></span>
-          <span class="dim dim-ink" aria-hidden="true"></span>
-        </button>
+            <span class="fx" aria-hidden="true">
+              <i class="glare"></i>
+              <i class="shine"></i>
+              <i class="rim"></i>
+            </span>
+
+            <span class="dim dim-sat" aria-hidden="true"></span>
+            <span class="dim dim-ink" aria-hidden="true"></span>
+          </button>
+
+          <button
+            v-if="selected && showingFront"
+            type="button"
+            class="flip-back-btn"
+            :aria-label="`Balik ke foto formal ${character.name}`"
+            title="Balik ke foto formal"
+            @click.stop="flipCardFace"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M9 14L4 9l5-5"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="square"
+                stroke-linejoin="miter"
+              />
+              <path
+                d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="square"
+              />
+            </svg>
+          </button>
+        </div>
 
         <!-- BACK (inert while hidden so its button is not tabbable) -->
         <div
           class="face back"
-          :inert="!selected"
-          :aria-hidden="selected ? null : 'true'"
+          :inert="!selected || showingFront"
+          :aria-hidden="!selected || showingFront ? 'true' : null"
           @click="emit('select', character.id)"
         >
           <div class="back-inner">
@@ -212,6 +316,30 @@ defineExpose({
             </span>
             <span v-if="burst" :key="`flash-${burst}`" class="flash" aria-hidden="true"></span>
           </div>
+
+          <button
+            type="button"
+            class="flip-back-btn"
+            :aria-label="`Balik kartu ${character.name} ke foto karakter`"
+            title="Balik ke foto karakter"
+            @click.stop="flipCardFace"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M9 14L4 9l5-5"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="square"
+                stroke-linejoin="miter"
+              />
+              <path
+                d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="square"
+              />
+            </svg>
+          </button>
         </div>
       </div>
     </div>
@@ -237,6 +365,10 @@ defineExpose({
 <style scoped>
 .card {
   --red: #e60012;
+  --card-deep: #5c0008;
+  --card-on: #f5f5f5;
+  --card-on-paper: #e60012;
+  --card-rgb: 230, 0, 18;
   --ink: #0f0f0f;
   --paper: #f5f5f5;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -244,7 +376,7 @@ defineExpose({
   --ease-spin: cubic-bezier(0.2, 1.3, 0.4, 1);
   --s: var(--card-s, 1);
   --font-p5: 'Anton', 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
-  --halftone: radial-gradient(circle, rgba(230, 0, 18, 0.4) 1.4px, transparent 1.9px);
+  --halftone: radial-gradient(circle, rgba(var(--card-rgb), 0.42) 1.4px, transparent 1.9px);
 
   position: relative;
   flex: none;
@@ -255,12 +387,138 @@ defineExpose({
   transform: translate3d(0, var(--lift, 0px), 0) rotate(var(--tilt, 0deg)) scale(1);
   transition:
     transform 340ms var(--ease),
-    z-index 0s linear 220ms; /* drop behind only after the flip-back is under way */
+    z-index 0s linear 180ms; /* keep elevated while slash fades or flip-back starts */
   will-change: transform, opacity;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* ---- state: selected / dimmed ------------------------------------------ */
+/* character-specific palette activates on hover (when unlocked) and on click (selected) */
+.card.is-selected,
+.card:not(.is-dimmed):hover,
+.card:not(.is-dimmed):has(.front:focus-visible) {
+  --red: var(--char-accent, #e60012);
+  --card-deep: var(--char-deep, #5c0008);
+  --card-on: var(--char-on, #f5f5f5);
+  --card-on-paper: var(--char-on-paper, #e60012);
+  --card-rgb: var(--char-rgb, 230, 0, 18);
+}
+
+/* ---- per-card full-bleed diagonal slash behind hovered / selected card only ---- */
+.card-slash {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  width: 240vw;
+  height: 54%;
+  margin-left: -120vw;
+  overflow: hidden;
+  background: var(--char-accent, var(--red));
+  border-top: 7px solid var(--ink);
+  border-bottom: 7px solid var(--ink);
+  box-shadow:
+    0 12px 26px rgba(0, 0, 0, 0.6),
+    0 -8px 20px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: center center;
+  /* placed behind the card's 540deg Y-spin half-width (~120px) so the spinning card never clips it */
+  transform: translate3d(0, 0, -140px) rotate(-6deg) skewX(-14deg) scaleX(0.04) scaleY(0.85);
+  transition:
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms var(--ease),
+    background-color 240ms var(--ease);
+  will-change: transform, opacity;
+}
+
+.card-slash::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(15, 15, 15, 0.32) 2px, transparent 2.6px) 0 0 / 12px 12px;
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.25) 15%, #000 50%, rgba(0, 0, 0, 0.25) 85%);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.25) 15%, #000 50%, rgba(0, 0, 0, 0.25) 85%);
+}
+
+.card-slash::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 13%;
+  height: 6px;
+  background: var(--paper);
+  box-shadow:
+    0 2px 0 var(--ink),
+    0 -2px 0 var(--ink);
+  transform: scaleX(0);
+  transform-origin: center center;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1) 70ms;
+}
+
+.card-slash__marquee {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 18%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.card-slash__track {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  white-space: nowrap;
+  will-change: transform;
+  animation: slashMarquee 58s linear infinite;
+  animation-play-state: paused;
+}
+
+.card-slash__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding-right: 0.45em;
+  font-family: var(--font-p5);
+  font-size: clamp(2rem, 4.4vw, 3.6rem);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--char-on, var(--paper));
+  text-shadow: 3px 3px 0 var(--char-on-shadow, var(--ink));
+}
+
+.card-slash__code {
+  padding: 0.06em 0.22em 0.02em;
+  font-size: 0.72em;
+  color: var(--paper);
+  background: var(--ink);
+  text-shadow: none;
+}
+
+.card-slash__sep {
+  font-size: 0.55em;
+  opacity: 0.85;
+  text-shadow: none;
+}
+
+.card-slash__sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.5) 48%,
+    rgba(255, 255, 255, 0.85) 52%,
+    transparent 65%
+  );
+  transform: translateX(-100%);
+  opacity: 0;
+}
+
+/* ---- state: selected / dimmed / hover ---------------------------------- */
 .card.is-selected {
   z-index: 20;
   transform: translate3d(0, calc(-22px * var(--s)), 0) rotate(0deg) scale(1.12);
@@ -269,22 +527,58 @@ defineExpose({
     z-index 0s;
 }
 
+.card.is-selected .card-slash {
+  opacity: 1;
+  transform: translate3d(
+      calc(var(--mx, 0) * -28px * var(--s)),
+      calc(var(--my, 0) * -14px * var(--s)),
+      -140px
+    )
+    rotate(-5.5deg) skewX(-15deg) scaleX(1) scaleY(1.12);
+}
+
+.card.is-selected .card-slash::after {
+  transform: scaleX(1);
+}
+
+.card.is-selected .card-slash__track {
+  animation-play-state: running;
+}
+
+.card.is-selected .card-slash__sheen {
+  opacity: 1;
+  animation: slashSheen 680ms var(--ease) 100ms forwards;
+}
+
 .card.is-dimmed {
+  pointer-events: none;
+  user-select: none;
   transform: translate3d(var(--push, 0px), calc(var(--lift, 0px) + 10px), -70px)
     rotate(var(--tilt, 0deg)) scale(0.96);
 }
 
 @media (hover: hover) {
-  .card:not(.is-selected):hover {
-    transform: translate3d(var(--push, 0px), calc(var(--lift, 0px) - 10px), 0)
-      rotate(var(--tilt, 0deg)) scale(1.04);
+  .card:not(.is-selected):not(.is-dimmed):hover {
+    z-index: 15;
+    transform: translate3d(var(--push, 0px), calc(var(--lift, 0px) - 14px), 0)
+      rotate(calc(var(--tilt, 0deg) * 0.35)) scale(1.06);
+    transition:
+      transform 280ms cubic-bezier(0.22, 1.25, 0.36, 1),
+      z-index 0s;
   }
 }
 
-/* visible keyboard focus: dashed ring around the whole card */
-.card:has(.front:focus-visible) {
+/* visible keyboard focus: dashed ring + elevation */
+.card:not(.is-dimmed):has(.front:focus-visible) {
   outline: 3px dashed var(--paper);
   outline-offset: 10px;
+}
+
+.card:not(.is-selected):not(.is-dimmed):has(.front:focus-visible) {
+  z-index: 15;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1.25, 0.36, 1),
+    z-index 0s;
 }
 
 /* ---- enter (TransitionGroup name="card" appear) ------------------------- */
@@ -355,6 +649,11 @@ defineExpose({
   transform: rotateY(540deg);
 }
 
+/* corner flip button: rotates only the card back to the character art while keeping the slash active */
+.is-selected.is-flipped-front .flip {
+  transform: rotateY(360deg);
+}
+
 .face {
   position: absolute;
   inset: 0;
@@ -366,6 +665,10 @@ defineExpose({
 
 /* ---- front -------------------------------------------------------------- */
 .front {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   isolation: isolate;
   overflow: hidden;
   display: flex;
@@ -378,7 +681,8 @@ defineExpose({
   text-align: center;
   cursor: pointer;
   touch-action: manipulation;
-  box-shadow: calc(-6px * var(--s)) calc(6px * var(--s)) 0 #5c0008;
+  box-shadow: calc(-6px * var(--s)) calc(6px * var(--s)) 0 var(--card-deep);
+  transition: box-shadow 220ms var(--ease);
 }
 
 .front::before {
@@ -397,12 +701,14 @@ defineExpose({
 .frame {
   position: absolute;
   inset: 0;
+  z-index: 4;
   border: max(3px, calc(4px * var(--s))) solid var(--paper);
   pointer-events: none;
 }
 
 .num {
   position: relative;
+  z-index: 3;
   align-self: flex-start;
   font-family: var(--font-p5);
   font-size: max(20px, calc(34px * var(--s)));
@@ -410,27 +716,42 @@ defineExpose({
   letter-spacing: 0.04em;
   padding: 0.1em 0.35em 0.05em;
   background: var(--red);
-  color: var(--paper);
+  color: var(--card-on);
   transform: skewX(-12deg) rotate(-3deg);
   box-shadow: 3px 3px 0 var(--paper);
   translate: calc(var(--ax, 0) * 18px * var(--s)) calc(var(--ay, 0) * 18px * var(--s));
+  transition:
+    background-color 220ms var(--ease),
+    color 220ms var(--ease);
 }
 
 .icon {
-  translate: calc(var(--ax, 0) * 30px * var(--s)) calc(var(--ay, 0) * 30px * var(--s));
-  position: relative;
-  width: calc(96px * var(--s));
-  height: calc(96px * var(--s));
-  margin-top: calc(4px * var(--s));
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: 10%;
+  bottom: 10%;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  translate: calc(var(--ax, 0) * 18px * var(--s)) calc(var(--ay, 0) * 14px * var(--s));
 }
 
-.icon::before {
-  content: '';
-  position: absolute;
-  inset: -12%;
-  background: var(--red);
-  transform: skewX(-12deg) rotate(4deg);
-  box-shadow: 5px 5px 0 var(--paper);
+.front-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  user-select: none;
+  filter:
+    drop-shadow(1.5px 0 0 rgba(245, 245, 245, 0.92))
+    drop-shadow(-1.5px 0 0 rgba(245, 245, 245, 0.92))
+    drop-shadow(0 1.5px 0 rgba(245, 245, 245, 0.92))
+    drop-shadow(0 -1.5px 0 rgba(245, 245, 245, 0.92))
+    drop-shadow(0 8px 14px rgba(0, 0, 0, 0.7));
 }
 
 .icon-inner {
@@ -446,6 +767,7 @@ defineExpose({
 
 .front-text {
   position: relative;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -474,8 +796,11 @@ defineExpose({
 
 .ltr:nth-child(3n + 2) {
   background: var(--red);
-  color: var(--paper);
+  color: var(--card-on);
   transform: rotate(-4deg) translateY(-2px);
+  transition:
+    background-color 220ms var(--ease),
+    color 220ms var(--ease);
 }
 
 .ltr:nth-child(3n + 3) {
@@ -506,6 +831,7 @@ defineExpose({
 .dim {
   position: absolute;
   inset: 0;
+  z-index: 6;
   pointer-events: none;
   opacity: 0;
   transition: opacity 240ms var(--ease);
@@ -572,10 +898,10 @@ defineExpose({
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center top;
+  object-position: center 15%;
   user-select: none;
-  scale: 1.14;
-  translate: calc(var(--ax, 0) * -12px * var(--s)) calc(var(--ay, 0) * -10px * var(--s));
+  scale: 1.07;
+  translate: calc(var(--ax, 0) * -6px * var(--s)) calc(var(--ay, 0) * -5px * var(--s));
 }
 
 .fallback {
@@ -593,7 +919,7 @@ defineExpose({
   font-size: max(44px, calc(84px * var(--s)));
   line-height: 1;
   letter-spacing: 0.04em;
-  color: var(--paper);
+  color: var(--card-on);
   text-shadow: 4px 4px 0 var(--ink);
   transform: skewX(-10deg) rotate(-4deg);
   translate: calc(var(--ax, 0) * 16px * var(--s)) calc(var(--ay, 0) * 16px * var(--s));
@@ -650,17 +976,20 @@ defineExpose({
   letter-spacing: 0.08em;
   line-height: 1.1;
   background: var(--red);
-  color: var(--paper);
+  color: var(--card-on);
   transform: skewX(-8deg);
   box-shadow: 3px 3px 0 var(--paper);
   touch-action: manipulation;
-  transition: transform 160ms var(--ease);
+  transition:
+    transform 160ms var(--ease),
+    background-color 180ms var(--ease),
+    color 180ms var(--ease);
 }
 
 .view-btn:hover,
 .view-btn:focus-visible {
   background: var(--paper);
-  color: var(--red);
+  color: var(--card-on-paper);
   transform: skewX(-8deg) translate(-2px, -2px);
 }
 
@@ -670,6 +999,57 @@ defineExpose({
 
 .view-btn:focus-visible {
   outline: 3px solid var(--paper);
+  outline-offset: 3px;
+}
+
+/* small Persona-styled flip-back button on the top-right corner of the card */
+.flip-back-btn {
+  position: absolute;
+  top: calc(-10px * var(--s));
+  right: calc(-10px * var(--s));
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  width: max(28px, calc(32px * var(--s)));
+  height: max(28px, calc(32px * var(--s)));
+  color: var(--paper);
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  box-shadow: 3px 3px 0 var(--red);
+  transform: skewX(-10deg) rotate(3deg);
+  touch-action: manipulation;
+  transition:
+    transform 180ms var(--ease),
+    background-color 180ms var(--ease),
+    color 180ms var(--ease),
+    box-shadow 180ms var(--ease);
+}
+
+.flip-back-btn svg {
+  width: max(14px, calc(16px * var(--s)));
+  height: max(14px, calc(16px * var(--s)));
+  transform: skewX(10deg);
+  transition: transform 240ms var(--ease);
+}
+
+.flip-back-btn:hover,
+.flip-back-btn:focus-visible {
+  color: var(--card-on);
+  background: var(--red);
+  box-shadow: 4px 4px 0 var(--paper);
+  transform: skewX(-10deg) rotate(3deg) translate(-2px, -2px);
+}
+
+.flip-back-btn:hover svg {
+  transform: skewX(10deg) translateX(-1px);
+}
+
+.flip-back-btn:active {
+  transform: skewX(-10deg) rotate(3deg) translate(1px, 1px);
+}
+
+.flip-back-btn:focus-visible {
+  outline: 3px dashed var(--paper);
   outline-offset: 3px;
 }
 
@@ -732,13 +1112,13 @@ defineExpose({
   background: rgba(255, 255, 255, 0.55);
 }
 
-/* white edge + red inner glow */
+/* white edge + character-colored inner glow */
 .rim {
   position: absolute;
   inset: 0;
   box-shadow:
     inset 0 0 0 max(2px, calc(3px * var(--s))) rgba(255, 255, 255, 0.9),
-    inset 0 0 calc(30px * var(--s)) rgba(230, 0, 18, 0.85);
+    inset 0 0 calc(30px * var(--s)) rgba(var(--card-rgb), 0.85);
   opacity: calc(var(--hv, 0) * 0.9);
 }
 
@@ -818,6 +1198,24 @@ defineExpose({
   }
 }
 
+@keyframes slashSheen {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(130%);
+  }
+}
+
+@keyframes slashMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 /* ---- small screens ------------------------------------------------------ */
 @media (max-width: 600px) {
   .card.is-selected {
@@ -830,6 +1228,10 @@ defineExpose({
   .card,
   .card.is-selected {
     transition: opacity 140ms ease-out;
+  }
+
+  .card-slash {
+    display: none;
   }
 
   .card-enter-from {
@@ -869,7 +1271,8 @@ defineExpose({
   }
 
   .flip,
-  .is-selected .flip {
+  .is-selected .flip,
+  .is-selected.is-flipped-front .flip {
     transform: none;
     transition: none;
   }
@@ -881,7 +1284,7 @@ defineExpose({
     transition: opacity 160ms ease-out;
   }
 
-  .front {
+  .front-wrap {
     transition: opacity 160ms ease-out;
   }
 
@@ -890,11 +1293,24 @@ defineExpose({
     pointer-events: auto;
   }
 
-  .is-selected .front {
+  .is-selected .front-wrap {
     opacity: 0;
+    pointer-events: none;
   }
 
-  .view-btn {
+  .is-selected.is-flipped-front .back {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .is-selected.is-flipped-front .front-wrap {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .view-btn,
+  .flip-back-btn,
+  .flip-back-btn svg {
     transition: none;
   }
 }

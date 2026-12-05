@@ -26,26 +26,69 @@ const emit = defineEmits(['enter'])
 // stays in view when a square photo is cropped into a tall shard), default [50, 18],
 // from = where the shard flies in from (px).
 const SHARDS = [
-  { x: 0, y: 12, w: 46, h: 32, poly: '0 16%, 60% 0, 100% 36%, 74% 100%, 5% 86%', r: -3, es: 1.5, flip: 1, sil: 68, from: [-90, -60] },
-  { x: 43, y: 9, w: 38, h: 42, poly: '22% 0, 100% 13%, 87% 69%, 51% 100%, 0 45%', r: 2.5, es: 1.45, flip: -1, sil: 74, from: [70, -90] },
-  { x: 16, y: 55, w: 44, h: 39, poly: '0 36%, 55% 0, 100% 42%, 81% 100%, 13% 83%', r: -2, es: 1.5, flip: 1, sil: 64, from: [-20, 100] },
-  { x: 64, y: 24, w: 36, h: 64, poly: '32% 0, 100% 10%, 100% 100%, 20% 92%, 0 30%', r: 3, es: 1.85, flip: -1, sil: 104, from: [100, 10] },
+  { x: 0, y: 12, w: 46, h: 32, poly: '0 16%, 60% 0, 100% 36%, 74% 100%, 5% 86%', r: -3, es: 1.5, flip: 1, sil: 68, focus: [50, 22], from: [-90, -60] },
+  { x: 43, y: 9, w: 38, h: 42, poly: '22% 0, 100% 13%, 87% 69%, 51% 100%, 0 45%', r: 2.5, es: 1.45, flip: -1, sil: 74, focus: [50, 14], from: [70, -90] },
+  { x: 16, y: 55, w: 44, h: 39, poly: '0 36%, 55% 0, 100% 42%, 81% 100%, 13% 83%', r: -2, es: 1.5, flip: 1, sil: 64, focus: [50, 18], from: [-20, 100] },
+  { x: 64, y: 24, w: 36, h: 64, poly: '32% 0, 100% 10%, 100% 100%, 20% 92%, 0 30%', r: 3, es: 1.85, flip: -1, sil: 104, focus: [54, 100], ps: 0.98, from: [100, 10] },
 ]
 
-// Decorative fragments between the shards (not interactive).
+// Decorative glass fragments in their exact original sharp Persona 5 shapes (non-interactive).
+// Thin crack spikes render first (underneath) so they never slice across the comic portraits.
 const FRAGS = [
-  { x: 28, y: 36, w: 26, h: 28, c: '#7a0009', poly: '0 42%, 48% 0, 100% 28%, 72% 100%, 18% 90%' },
-  { x: 0, y: 44, w: 30, h: 30, c: '#b8000f', poly: '0 0, 100% 22%, 82% 100%, 8% 78%' },
-  { x: 48, y: 46, w: 28, h: 30, c: '#e60012', poly: '22% 0, 100% 38%, 58% 100%, 0 68%' },
-  { x: 62, y: 4, w: 22, h: 26, c: '#7a0009', poly: '0 0, 100% 34%, 72% 100%, 10% 70%' },
-  { x: 66, y: 60, w: 34, h: 38, c: '#b8000f', poly: '30% 0, 100% 18%, 84% 100%, 0 72%' },
-  { x: 0, y: 68, w: 26, h: 30, c: '#7a0009', poly: '0 28%, 100% 0, 72% 100%' },
-  { x: 34, y: 88, w: 34, h: 12, c: '#b8000f', poly: '0 0, 100% 40%, 80% 100%, 10% 90%' },
-  { x: 33, y: 4, w: 16, h: 22, c: '#b8000f', poly: '0 100%, 40% 0, 100% 60%' },
   // long thin spikes: the cracks radiating out of the centre
   { x: 26, y: 50, w: 50, h: 5, c: '#7a0009', poly: '0 60%, 100% 0, 92% 100%' },
   { x: 40, y: 28, w: 6, h: 36, c: '#b8000f', poly: '30% 0, 100% 100%, 0 82%' },
   { x: 54, y: 6, w: 22, h: 4, c: '#7a0009', poly: '0 100%, 100% 0, 80% 100%' },
+  // backing shards mostly tucked behind the 4 interactive hero cards
+  { x: 28, y: 36, w: 26, h: 28, c: '#7a0009', poly: '0 42%, 48% 0, 100% 28%, 72% 100%, 18% 90%' },
+  { x: 62, y: 4, w: 22, h: 26, c: '#7a0009', poly: '0 0, 100% 34%, 72% 100%, 10% 70%' },
+  { x: 66, y: 60, w: 34, h: 38, c: '#b8000f', poly: '30% 0, 100% 18%, 84% 100%, 0 72%' },
+  { x: 34, y: 88, w: 34, h: 12, c: '#b8000f', poly: '0 0, 100% 40%, 80% 100%, 10% 90%' },
+  // 4 prominent visible red shards filled with full-scale black-ink comic characters (exact original shapes!)
+  {
+    x: 0,
+    y: 44,
+    w: 30,
+    h: 30,
+    c: '#cf0010',
+    poly: '0 0, 100% 22%, 82% 100%, 8% 78%',
+    img: '/bg/shard-char-1.jpg?v=2',
+    pos: '36% 18%',
+    scale: 1.0,
+  },
+  {
+    x: 48,
+    y: 46,
+    w: 28,
+    h: 30,
+    c: '#e60012',
+    poly: '22% 0, 100% 38%, 58% 100%, 0 68%',
+    img: '/bg/shard-char-5.jpg?v=2',
+    pos: '42% 24%',
+    scale: 0.96,
+  },
+  {
+    x: 0,
+    y: 68,
+    w: 26,
+    h: 30,
+    c: '#b8000f',
+    poly: '0 28%, 100% 0, 72% 100%',
+    img: '/bg/shard-char-4.jpg?v=2',
+    pos: '42% 30%',
+    scale: 0.98,
+  },
+  {
+    x: 33,
+    y: 4,
+    w: 16,
+    h: 22,
+    c: '#cf0010',
+    poly: '0 100%, 40% 0, 100% 60%',
+    img: '/bg/shard-char-3.jpg?v=2',
+    pos: '48% 24%',
+    scale: 1.0,
+  },
 ]
 
 function shardStyle(i) {
@@ -64,6 +107,7 @@ function shardStyle(i) {
     '--fx': `${(s.focus ?? DEFAULT_FOCUS)[0]}%`,
     '--fy': `${(s.focus ?? DEFAULT_FOCUS)[1]}%`,
     '--focus': `${(s.focus ?? DEFAULT_FOCUS)[0]}% ${(s.focus ?? DEFAULT_FOCUS)[1]}%`,
+    '--ps': s.ps ?? 0.94,
     '--ix': `${s.from[0]}px`,
     '--iy': `${s.from[1]}px`,
   }
@@ -78,6 +122,8 @@ function fragStyle(f, k) {
     '--h': `${f.h}%`,
     '--poly': f.poly,
     '--c': f.c,
+    '--fpos': f.pos ?? '50% 22%',
+    '--fscale': f.scale ?? 1,
   }
 }
 
@@ -96,6 +142,24 @@ const {
   onTileClick,
 } = useRevealGrid(() => emit('enter'))
 
+// Prefer wide full-shoulder shard portraits (shardAvatarUrl) for edge-to-edge cover without vertical
+// shoulder cuts or face cropping, falling back to transparent cutouts (cardFrontUrl) on tall shards.
+function shardPhotoUrl(character) {
+  return character.shardAvatarUrl || character.cardFrontUrl || photoUrl(character)
+}
+
+function hasShardPhoto(character) {
+  return Boolean(shardPhotoUrl(character)) && !photoFailed.value[character.id]
+}
+
+function isCutoutPhoto(character) {
+  return !character.shardAvatarUrl && Boolean(character.cardFrontUrl) && !photoFailed.value[character.id]
+}
+
+function hasTransparentPhoto(character) {
+  return Boolean(character.shardAvatarUrl || character.cardFrontUrl) && !photoFailed.value[character.id]
+}
+
 // ---- silhouettes taken from the real pictures ---------------------------------------
 // A character with a pre-extracted silhouetteUrl uses it directly; otherwise buildSilhouette
 // derives a silhouette from the photo at runtime, falling back to the generic bust if needed.
@@ -107,7 +171,7 @@ function silStyle(sil) {
 
 onMounted(() => {
   for (const character of props.characters) {
-    const src = photoUrl(character)
+    const src = shardPhotoUrl(character)
     if (hasSilhouette(character) || !src) continue
     buildSilhouette(src).then((sil) => {
       if (sil) silhouettes[character.id] = sil
@@ -122,7 +186,10 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="shards" :class="{ 'has-open': openIndex >= 0 }" role="group" aria-label="Team members">
-    <span v-for="(f, k) in FRAGS" :key="`f${k}`" class="frag" :style="fragStyle(f, k)" aria-hidden="true"></span>
+    <span v-for="(f, k) in FRAGS" :key="`f${k}`" class="frag" :style="fragStyle(f, k)" aria-hidden="true">
+      <span v-if="f.img" class="frag-halftone"></span>
+      <img v-if="f.img" class="frag-char" :src="f.img" alt="" draggable="false" />
+    </span>
 
     <div
       v-for="(character, i) in characters"
@@ -158,7 +225,12 @@ onBeforeUnmount(() => {
             </template>
 
             <!-- the figure of the real picture, placed exactly like the photo is when it is revealed -->
-            <span v-else-if="silhouettes[character.id]" class="sil-fit" :style="silStyle(silhouettes[character.id])">
+            <span
+              v-else-if="silhouettes[character.id]"
+              class="sil-fit"
+              :class="{ 'is-cutout': isCutoutPhoto(character) }"
+              :style="silStyle(silhouettes[character.id])"
+            >
               <img class="sil-img" :src="silhouettes[character.id].src" alt="" draggable="false" />
               <span class="q">?</span>
             </span>
@@ -180,13 +252,19 @@ onBeforeUnmount(() => {
             </span>
           </span>
 
-          <!-- hover: just the picture, no text. Uses avatarUrl; the emblem stands in until a photo is set. -->
-          <span class="reveal" aria-hidden="true">
+          <!-- hover: just the picture, no text. Uses transparent hero art over crimson halftone glass. -->
+          <span
+            class="reveal"
+            :class="{ 'is-cutout': isCutoutPhoto(character), 'has-dots': hasTransparentPhoto(character) }"
+            aria-hidden="true"
+          >
             <span class="r-glow"></span>
+            <span v-if="hasTransparentPhoto(character)" class="halftone halftone--reveal"></span>
             <img
-              v-if="hasPhoto(character)"
+              v-if="hasShardPhoto(character)"
               class="r-photo"
-              :src="photoUrl(character)"
+              :class="{ 'is-cutout': isCutoutPhoto(character) }"
+              :src="shardPhotoUrl(character)"
               :alt="''"
               draggable="false"
               @error="photoFailed[character.id] = true"
@@ -224,10 +302,39 @@ onBeforeUnmount(() => {
   top: var(--y);
   width: var(--w);
   height: var(--h);
+  overflow: hidden;
   background: var(--c);
   clip-path: polygon(var(--poly));
   animation: fragIn 640ms var(--ease) backwards;
   animation-delay: calc(200ms + var(--k) * 60ms);
+  transition: opacity 300ms var(--ease);
+}
+
+.shards.has-open .frag {
+  opacity: 0.65;
+}
+
+.frag-halftone {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(15, 15, 15, 0.28) 1.8px, transparent 2.4px) 0 0 / 12px 12px;
+  pointer-events: none;
+}
+
+.frag-char {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--fpos, 50% 22%);
+  transform: scale(var(--fscale, 1));
+  transform-origin: center bottom;
+  mix-blend-mode: multiply;
+  filter: contrast(1.24);
+  opacity: 0.96;
+  user-select: none;
+  pointer-events: none;
 }
 
 .shard-slot {
@@ -314,19 +421,18 @@ onBeforeUnmount(() => {
   background-color: var(--red);
 }
 
-.mystery::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(118deg, transparent 0 54%, rgba(15, 15, 15, 0.78) 54% 66%, transparent 66%);
-}
-
 .halftone {
   position: absolute;
   inset: 0;
   background: radial-gradient(circle, rgba(15, 15, 15, 0.45) 2px, transparent 2.6px) 0 0 / 14px 14px;
   -webkit-mask-image: linear-gradient(to top, #000 6%, transparent 92%);
   mask-image: linear-gradient(to top, #000 6%, transparent 92%);
+}
+
+.halftone--reveal {
+  background: radial-gradient(circle, rgba(15, 15, 15, 0.44) 2px, transparent 2.6px) 0 0 / 14px 14px;
+  -webkit-mask-image: linear-gradient(to top, #000 18%, rgba(0, 0, 0, 0.45) 95%);
+  mask-image: linear-gradient(to top, #000 18%, rgba(0, 0, 0, 0.45) 95%);
 }
 
 /* Same geometry as object-fit: cover + object-position (--fx / --fy) on the revealed photo:
@@ -339,6 +445,16 @@ onBeforeUnmount(() => {
   width: max(100cqw, calc(100cqh * var(--ar, 1)));
   height: max(100cqh, calc(100cqw / var(--ar, 1)));
   translate: calc(var(--fx, 50%) * -1) calc(var(--fy, 18%) * -1);
+}
+
+/* Transparent cutout mode: fits cleanly inside the shard height (bottom-anchored) so wide shards
+   never slice off the lower face or collar, matching .r-photo.is-cutout to the sub-pixel. */
+.sil-fit.is-cutout {
+  top: auto;
+  bottom: 0;
+  width: min(100cqw, calc(100cqh * var(--ps, 0.94) * var(--ar, 1)));
+  height: min(calc(100cqh * var(--ps, 0.94)), calc(100cqw / var(--ar, 1)));
+  translate: calc(var(--fx, 50%) * -1) 0;
 }
 
 .sil-img {
@@ -401,7 +517,7 @@ onBeforeUnmount(() => {
   left: 50%;
   top: 33%; /* head centre in the 120x140 viewBox: 46 / 140 */
   font-family: var(--font-p5);
-  font-size: 32cqw;
+  font-size: min(30cqw, 34cqh);
   line-height: 1;
   color: var(--paper);
   text-shadow: 4px 4px 0 var(--ink);
@@ -426,6 +542,11 @@ onBeforeUnmount(() => {
   background: var(--ink);
 }
 
+.reveal.is-cutout,
+.reveal.has-dots {
+  background: var(--red);
+}
+
 .shard-slot.is-open .reveal {
   opacity: 1;
   transform: scale(1);
@@ -441,11 +562,24 @@ onBeforeUnmount(() => {
   user-select: none;
 }
 
-/* stand-in until a photo is set */
+.r-photo.is-cutout {
+  inset: auto 0 0 0;
+  width: 100%;
+  height: calc(100% * var(--ps, 0.94));
+  object-fit: contain;
+  object-position: var(--fx, 50%) bottom;
+}
+
+/* stand-in until a photo is set, and subtle Persona 5 crimson depth behind cutouts */
 .r-glow {
   position: absolute;
   inset: 0;
   background: radial-gradient(circle at 50% 55%, rgba(230, 0, 18, 0.85), rgba(230, 0, 18, 0) 70%);
+}
+
+.reveal.is-cutout .r-glow,
+.reveal.has-dots .r-glow {
+  background: radial-gradient(circle at 50% 42%, #ff1e2d 0%, var(--red) 62%, #b8000f 100%);
 }
 
 .r-emblem {

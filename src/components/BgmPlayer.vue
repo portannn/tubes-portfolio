@@ -1,6 +1,13 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useBgmPlayer } from '../composables/useBgmPlayer'
+
+const props = defineProps({
+  showUi: {
+    type: Boolean,
+    default: true,
+  },
+})
 
 const {
   tracks,
@@ -47,6 +54,13 @@ function closePanel() {
   if (supportsPopover.value) panelRef.value?.hidePopover()
   else isPanelOpen.value = false
 }
+
+watch(
+  () => props.showUi,
+  (visible) => {
+    if (!visible && isPanelOpen.value) closePanel()
+  }
+)
 
 // Escape closes the panel only. Without this the character select screen would also
 // treat it as "go back".
@@ -115,7 +129,7 @@ function trackModeBadge(track) {
 </script>
 
 <template>
-  <aside class="bgm" aria-label="Background music player" @keydown="onPlayerKeydown">
+  <aside v-show="showUi" class="bgm" aria-label="Background music player" @keydown="onPlayerKeydown">
     <p class="visually-hidden" aria-live="polite">{{ liveStatus }}</p>
 
     <button
@@ -253,7 +267,6 @@ function trackModeBadge(track) {
 
 <style scoped>
 .bgm {
-  --red: #e60012;
   --ink: #0f0f0f;
   --paper: #f5f5f5;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -378,6 +391,7 @@ function trackModeBadge(track) {
   font-size: 0.95rem;
   letter-spacing: 0.08em;
   padding: 2px 10px;
+  color: var(--red-on, var(--paper));
   background: var(--red);
   transform: skewX(-10deg);
 }
@@ -424,7 +438,7 @@ function trackModeBadge(track) {
   font-family: var(--font-p5);
   font-size: 1.9rem;
   line-height: 1;
-  color: var(--red);
+  color: var(--red-on-paper, var(--red));
   transform: skewX(-10deg);
 }
 
@@ -518,6 +532,7 @@ function trackModeBadge(track) {
   font-family: var(--font-p5);
   font-size: 1.05rem;
   letter-spacing: 0.1em;
+  color: var(--red-on, var(--paper));
   background: var(--red);
 }
 
@@ -595,7 +610,7 @@ function trackModeBadge(track) {
 }
 
 .track-btn.is-current {
-  background: rgba(230, 0, 18, 0.22);
+  background: rgba(var(--red-rgb, 230, 0, 18), 0.22);
   border-left-color: var(--red);
 }
 
@@ -634,7 +649,7 @@ function trackModeBadge(track) {
   line-height: 1.45;
   color: rgba(245, 245, 245, 0.82);
   padding: 7px 9px;
-  background: rgba(230, 0, 18, 0.14);
+  background: rgba(var(--red-rgb, 230, 0, 18), 0.14);
   border-left: 3px solid var(--red);
 }
 

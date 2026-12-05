@@ -17,7 +17,7 @@ const props = defineProps({
 })
 
 // `select` is the existing event that opens a character's portfolio (see App.vue).
-const emit = defineEmits(['select', 'back', 'hover'])
+const emit = defineEmits(['select', 'back', 'hover', 'preview'])
 
 const DEFAULT_ACCENT_RGB = '139, 92, 246'
 
@@ -53,11 +53,6 @@ function cardStyle(index) {
   }
   return style
 }
-
-const slashStyle = computed(() => ({
-  // used on the 2x2 mobile grid to sit on the selected card's row
-  '--sel-row': Math.floor(Math.max(selectedIndex.value, 0) / 2),
-}))
 
 const liveMessage = computed(() =>
   selectedCharacter.value
@@ -113,21 +108,45 @@ function onStageAnimationEnd(event) {
   if (event.target === event.currentTarget) shaking.value = false
 }
 
+const hoveredId = ref(null)
+const previewId = computed(() => selectedId.value || hoveredId.value)
+
 function openPortfolio(characterId) {
   emit('select', characterId)
 }
 
 function onCardEnter(character) {
+  if (selectedId.value && selectedId.value !== character.id) return
+  hoveredId.value = character.id
   emit('hover', character.accentRgb)
 }
 
-function onCardLeave() {
+function onCardMove(character) {
+  if (selectedId.value) return
+  if (hoveredId.value !== character.id) {
+    hoveredId.value = character.id
+    emit('hover', character.accentRgb)
+  }
+}
+
+function onCardLeave(character) {
+  if (hoveredId.value === character.id) {
+    hoveredId.value = null
+  }
   emit('hover', selectedCharacter.value?.accentRgb ?? DEFAULT_ACCENT_RGB)
 }
 
 watch(selectedCharacter, (character) => {
   emit('hover', character?.accentRgb ?? DEFAULT_ACCENT_RGB)
 })
+
+watch(
+  previewId,
+  (id) => {
+    emit('preview', id)
+  },
+  { immediate: true }
+)
 
 // --- keyboard -----------------------------------------------------------
 const cardRefs = []
@@ -158,6 +177,9 @@ function handleKeydown(event) {
     return
   }
 
+  // While one character's formal photo card is open, lock the other characters
+  if (selectedId.value) return
+
   if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
     event.preventDefault()
     moveFocus(event.key === 'ArrowRight' ? 1 : -1)
@@ -170,6 +192,12 @@ function handleKeydown(event) {
   }
 }
 
+function onStageClick(event) {
+  if (!selectedId.value) return
+  if (event.target.closest?.('.card')) return
+  clear()
+}
+
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
 })
@@ -177,6 +205,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
   ambient.stop()
+  emit('preview', null)
 })
 </script>
 
@@ -188,19 +217,13 @@ onUnmounted(() => {
     @pointerleave="onAmbientLeave"
   >
     <div class="select-topbar">
-      <button type="button" class="back-pill" @click="emit('back')">
+      <button type="button" class="p5-btn p5-btn--ink back-btn" @click="emit('back')">
         <svg viewBox="0 0 20 20" fill="none" class="back-icon" aria-hidden="true">
-          <path
-            d="M12.5 15L7.5 10L12.5 5"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
+          <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2.4" />
         </svg>
-        <span>Welcome</span>
+        <span>Kembali</span>
       </button>
-      </div>
+    </div>
 
     <div class="select-header">
       <h1 class="select-title">SELECT YOUR CHARACTER</h1>
@@ -217,13 +240,9 @@ onUnmounted(() => {
       :class="{ 'is-shaking': shaking }"
       role="group"
       aria-label="Team members"
+      @click="onStageClick"
       @animationend="onStageAnimationEnd"
     >
-      <!-- red shard sweeping in behind the selected card -->
-      <Transition name="slash">
-        <div v-if="selectedId" :key="selectedId" class="slash" :style="slashStyle" aria-hidden="true"></div>
-      </Transition>
-
       <TransitionGroup name="card" tag="div" class="cards" appear>
         <CharacterCard
           v-for="(character, index) in characters"
@@ -235,10 +254,11 @@ onUnmounted(() => {
           :style="cardStyle(index)"
           @select="toggle"
           @open="openPortfolio"
-          @mouseenter="onCardEnter(character)"
-          @mouseleave="onCardLeave"
+          @pointerenter="onCardEnter(character)"
+          @pointermove="onCardMove(character)"
+          @pointerleave="onCardLeave(character)"
           @focusin="onCardEnter(character)"
-          @focusout="onCardLeave"
+          @focusout="onCardLeave(character)"
         />
       </TransitionGroup>
     </div>
@@ -251,70 +271,47 @@ onUnmounted(() => {
 .select-screen {
   position: relative;
   z-index: 10;
-  min-height: 100vh;
-  max-width: 1240px;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
   margin: 0 auto;
-  padding: 28px 24px 48px;
+  padding: clamp(14px, 2.4dvh, 28px) 24px clamp(14px, 2.8dvh, 36px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 28px;
+  gap: clamp(8px, 1.8dvh, 22px);
+  overflow: hidden;
 }
 
 .select-topbar {
+  width: 100%;
+  max-width: 1192px;
+  margin: 0 auto;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
-.back-pill,
-.roster-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 18px;
-  border-radius: 9999px;
-  background: rgba(16, 12, 24, 0.56);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: rgba(226, 226, 238, 0.78);
-  letter-spacing: 0.04em;
-  transition: border-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
-}
-
-.back-pill:hover,
-.back-pill:focus-visible {
-  outline: none;
-  color: #ffffff;
-  border-color: #f5f5f5;
-  transform: translateX(-2px);
-}
-
 .back-icon {
-  width: 15px;
-  height: 15px;
-}
-
-.roster-pill {
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  color: rgba(212, 212, 224, 0.65);
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 .pulse-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #e60012;
-  box-shadow: 0 0 10px #e60012;
+  background: var(--red, #e60012);
+  box-shadow: 0 0 10px var(--red, #e60012);
   animation: dotPulse 2s ease-in-out infinite;
 }
 
 .select-header {
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -339,16 +336,17 @@ onUnmounted(() => {
 .select-title {
   display: inline-block;
   font-family: 'Anton', 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
-  font-size: clamp(1.9rem, 4.4vw, 3.2rem);
+  font-size: clamp(1.65rem, min(4.2vw, 5.4dvh), 3.1rem);
   font-weight: 400;
   line-height: 1.1;
   letter-spacing: 0.06em;
   padding: 0.12em 0.5em 0.06em;
   color: #0f0f0f;
   background: #f5f5f5;
-  box-shadow: 6px 6px 0 #e60012;
+  box-shadow: 6px 6px 0 var(--red, #e60012);
   transform: skewX(-10deg) rotate(-1.5deg);
-  margin-bottom: 18px;
+  transition: box-shadow 240ms var(--ease);
+  margin-bottom: 0;
 }
 
 .select-subtitle {
@@ -359,7 +357,7 @@ onUnmounted(() => {
   line-height: 1.6;
   color: rgba(245, 245, 245, 0.92);
   background: rgba(15, 15, 15, 0.86);
-  border-left: 4px solid #e60012;
+  border-left: 4px solid var(--red, #e60012);
 }
 
 .pending-notice {
@@ -368,7 +366,7 @@ onUnmounted(() => {
   padding: 6px 16px;
   background: #0f0f0f;
   border: 2px solid #f5f5f5;
-  border-left: 4px solid #e60012;
+  border-left: 4px solid var(--red, #e60012);
   font-size: 0.78rem;
   color: #f5f5f5;
 }
@@ -380,16 +378,18 @@ onUnmounted(() => {
 
 /* ---- card stage --------------------------------------------------------- */
 .stage {
-  --card-w: 240px;
+  --card-w: clamp(160px, min(21vw, 32dvh), 240px);
   --card-s: 1;
   --overlap: -24px;
   --push-amt: 16px;
 
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 44px 16px 40px;
+  padding: clamp(10px, 2.2dvh, 32px) 16px clamp(14px, 2.8dvh, 36px);
   perspective: 1400px; /* parent of the 3D cards */
   /* full-bleed so the slash can run edge to edge and be clipped at the viewport */
   align-self: center;
@@ -397,66 +397,9 @@ onUnmounted(() => {
   overflow-x: clip;
 }
 
-/* TransitionGroup wrapper: layout-transparent so cards and the slash share one stacking context */
+/* TransitionGroup wrapper: layout-transparent so cards share one stacking context */
 .cards {
   display: contents;
-}
-
-/* ---- red slash / shard -------------------------------------------------- */
-.slash {
-  position: absolute;
-  z-index: 0;
-  left: -40%; /* wide enough to run off both sides of the viewport (body clips x-overflow) */
-  width: 180%;
-  top: 21%; /* centred: (100% - height) / 2 — percent margins would use width, so no margin-top */
-  height: 58%;
-  background: #e60012;
-  clip-path: polygon(0 14%, 100% 0, 100% 86%, 0 100%);
-  transform: rotate(-7deg) skewX(-16deg) translateX(0);
-  translate: calc(var(--mx, 0) * -38px) calc(var(--my, 0) * -20px); /* background layer: moves against the pointer */
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
-.slash::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, rgba(15, 15, 15, 0.35) 2px, transparent 2.6px) 0 0 / 12px 12px;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
-  mask-image: linear-gradient(90deg, transparent, #000 45%);
-}
-
-.slash::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 72%;
-  height: 6px;
-  background: #f5f5f5;
-}
-
-.slash-enter-active {
-  transition:
-    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.slash-leave-active {
-  transition:
-    transform 240ms cubic-bezier(0.5, 0, 0.9, 0.4),
-    opacity 200ms cubic-bezier(0.5, 0, 0.9, 0.4);
-}
-
-.slash-enter-from {
-  opacity: 0;
-  transform: rotate(-7deg) skewX(-16deg) translateX(-70%);
-}
-
-.slash-leave-to {
-  opacity: 0;
-  transform: rotate(-7deg) skewX(-16deg) translateX(60%);
 }
 
 .keyboard-hint {
@@ -532,62 +475,57 @@ onUnmounted(() => {
   }
 }
 
+@media (max-height: 740px) {
+  .stage {
+    --card-s: 0.86;
+    --overlap: -20px;
+    --push-amt: 12px;
+  }
+}
+
 @media (max-width: 900px) {
   .stage {
-    --card-w: 180px;
+    --card-w: clamp(140px, min(22vw, 30dvh), 180px);
     --card-s: 0.75;
     --overlap: -22px;
     --push-amt: 12px;
   }
 }
 
-/* phones: 2x2 grid, no overlap, cards fill their cell */
+/* phones: 2x2 grid fitting cleanly inside 100dvh with no scrolling */
 @media (max-width: 600px) {
+  .select-screen {
+    padding: 12px 14px 16px;
+    gap: 10px;
+  }
+
   .stage {
-    --card-w: 100%;
-    --card-s: 0.68;
+    --card-w: min(42vw, 24dvh);
+    --card-s: 0.65;
     --overlap: 0px;
     --push-amt: 6px;
 
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px 14px;
+    align-content: center;
+    gap: 14px 12px;
     justify-items: center;
-    padding: 28px 16px 32px;
+    padding: 8px 12px 12px;
   }
 
   .stage :deep(.card) {
-    max-width: 200px;
-  }
-
-  .slash {
-    top: calc(10% + var(--sel-row, 0) * 50%);
-    height: 30%;
+    max-width: 190px;
   }
 
   .select-title {
-    letter-spacing: 0.14em;
-    padding-left: 0.14em;
+    letter-spacing: 0.1em;
+    padding-left: 0.35em;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .stage.is-shaking {
     animation: none;
-  }
-
-  .slash {
-    display: none;
-  }
-
-  .slash-enter-active,
-  .slash-leave-active {
-    transition: none;
-  }
-
-  .back-pill:hover,
-  .back-pill:focus-visible {
-    transform: none;
   }
 }
 </style>
