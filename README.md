@@ -20,6 +20,20 @@ cp .env.example .env    # then fill in VITE_MOCKAPI_URL (see below)
 npm run dev
 ```
 
+## Routes (Vue Router)
+
+| Address | Screen |
+|---|---|
+| `/` | Welcome: team identity and featured projects |
+| `/projects` | All projects (search, filters) |
+| `/select` | Character select |
+| `/members/:id` | A member's portfolio; `?section=projects` jumps to a section |
+| `/members/:id/:section/:index` | Detail of one experience, project or certificate (`section` = `experience`, `projects` or `certificates`); `?from=welcome` or `?from=projects` sets where its Back button leads when the page was opened from a link |
+
+Defined in `src/router/index.js`. `App.vue` wires each screen's props and events and plays the comic / elemental transition before every navigation. Browser Back / Forward work, and a page comes back at the scroll position it was left at. The intro plays only when the site is opened at `/`. Unknown members or items redirect to the nearest page that exists.
+
+Hosting needs a single-page-app fallback (every path serves `index.html`) so links like `/members/dio` work on reload; `npm run dev` and `npm run preview` already do this.
+
 ## Team data API (mockapi.io)
 
 The roster (names, bios, experience, projects, contact, ...) is loaded from a [mockapi.io](https://mockapi.io) resource when the site starts: `GET {VITE_MOCKAPI_URL}/characters`.

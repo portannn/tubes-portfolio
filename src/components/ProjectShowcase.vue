@@ -11,11 +11,6 @@ import { playSfx } from '../composables/useSfx'
 import { useCharacters } from '../composables/useCharacters'
 
 /** The "All Projects" screen: every member's projects with search and filters. */
-const props = defineProps({
-  // scroll position to return to, after coming back from a project
-  restoreScroll: { type: Number, default: null },
-})
-
 const emit = defineEmits(['openProject', 'openMember', 'back'])
 
 const { query, group, member, results, groupCounts, isFiltered, total, reset } =
@@ -46,9 +41,6 @@ function onKeydown(event) {
 
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
-  if (props.restoreScroll !== null) {
-    window.scrollTo({ top: props.restoreScroll, behavior: 'instant' })
-  }
 })
 
 onUnmounted(() => window.removeEventListener('keydown', onKeydown))

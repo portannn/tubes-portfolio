@@ -21,8 +21,6 @@ const LAYOUTS = { shards: ShardsGrid, columns: ColumnsGrid }
 
 const props = defineProps({
   layout: { type: String, default: '' },
-  // scroll position to return to, after coming back from a featured project
-  restoreScroll: { type: Number, default: null },
 })
 
 const queryLayout =
@@ -93,10 +91,6 @@ function backToTop() {
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
-
-  if (props.restoreScroll !== null) {
-    window.scrollTo({ top: props.restoreScroll, behavior: 'instant' })
-  }
 
   // counts as "reading" once the section covers the lower 55% of the viewport
   observer = new IntersectionObserver(
