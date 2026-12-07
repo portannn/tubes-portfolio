@@ -67,6 +67,8 @@ npm run test:watch  # re-run on every save
 | `P5Modal.test.js` | dialog roles, Esc / backdrop / ✕, persistent mode, Tab trap, scroll lock, focus return |
 | `P5Footer.test.js` | text, link events, back-to-top event |
 
+The full list of cases with results (unit and manual) is in [docs/test-cases.md](docs/test-cases.md).
+
 ## Customization
 
 Edit `src/data/characters.js` to update names, roles, bios, `avatarUrl`, experience, education, projects, skills, certificates, and contact links for each member, then run `node scripts/seed-mockapi.mjs --replace` so the API has the same data.
