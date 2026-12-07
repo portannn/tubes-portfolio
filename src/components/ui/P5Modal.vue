@@ -52,7 +52,10 @@ function requestClose() {
 }
 
 function focusables() {
-  return [...(panelRef.value?.querySelectorAll(FOCUSABLE) ?? [])].filter((el) => el.offsetParent !== null)
+  return [...(panelRef.value?.querySelectorAll(FOCUSABLE) ?? [])].filter((el) => {
+    const style = getComputedStyle(el)
+    return style.display !== 'none' && style.visibility !== 'hidden'
+  })
 }
 
 function onKeydown(event) {

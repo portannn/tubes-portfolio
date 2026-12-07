@@ -49,6 +49,24 @@ The site shows a **loading** screen while waiting, an **error** screen (no conne
 
 Code: `src/services/charactersApi.js` (request), `src/composables/useCharacters.js` (shared state), `src/components/ApiStatusScreen.vue` (loading / error / empty).
 
+## Tests
+
+Unit tests use [Vitest](https://vitest.dev) with Vue Test Utils and jsdom; they live in `tests/`.
+
+```bash
+npm test            # run once
+npm run test:watch  # re-run on every save
+```
+
+| File | Covers |
+|---|---|
+| `charactersApi.test.js` | URL cleanup, record parsing and sorting, and every API outcome: success, empty list, no config, network error, timeout, HTTP error (404 hint), bad JSON, caller abort |
+| `useProjectShowcase.test.js` | search, member and category filters, category counts, reset, empty result; featured carousel wrap-around |
+| `ransom.test.js` | ransom-note lettering: word grouping, capital first letter, same text gives the same look |
+| `P5Button.test.js` | button vs link, variants, disabled / loading, external link attributes |
+| `P5Modal.test.js` | dialog roles, Esc / backdrop / ✕, persistent mode, Tab trap, scroll lock, focus return |
+| `P5Footer.test.js` | text, link events, back-to-top event |
+
 ## Customization
 
 Edit `src/data/characters.js` to update names, roles, bios, `avatarUrl`, experience, education, projects, skills, certificates, and contact links for each member, then run `node scripts/seed-mockapi.mjs --replace` so the API has the same data.
