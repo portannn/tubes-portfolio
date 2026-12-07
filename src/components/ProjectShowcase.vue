@@ -1,4 +1,5 @@
 <script setup>
+import P5Button from './ui/P5Button.vue'
 import { computed, onMounted, onUnmounted } from 'vue'
 import ProjectCard from './ProjectCard.vue'
 import {
@@ -49,10 +50,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 <template>
   <section id="project-showcase" class="showcase" aria-labelledby="showcase-title">
     <div class="showcase-inner">
-      <button type="button" class="p5-btn p5-btn--ink home-btn" @click="emit('back')">
+      <P5Button variant="ink" class="home-btn" @click="emit('back')">
         <span aria-hidden="true">◄</span>
         <span>Back to welcome</span>
-      </button>
+      </P5Button>
 
       <div class="p5-heading">
         <span class="p5-heading__num" aria-hidden="true">{{ total }}</span>
@@ -82,18 +83,18 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         </div>
 
         <div class="group-row" role="group" aria-label="Filter by category">
-          <button
+          <P5Button
             v-for="name in [ALL_GROUPS, ...PROJECT_GROUPS]"
             :key="name"
-            type="button"
-            class="p5-btn p5-btn--ink group-btn"
+            variant="ink"
+            class="group-btn"
             :class="{ 'is-current': group === name }"
             :aria-pressed="group === name"
             @click="pickGroup(name)"
           >
             <span>{{ name }}</span>
             <span class="group-count">{{ groupCounts[name] }}</span>
-          </button>
+          </P5Button>
         </div>
       </form>
 
@@ -101,9 +102,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         <p class="result-count" role="status">
           Showing {{ results.length }} of {{ total }} projects
         </p>
-        <button v-if="isFiltered" type="button" class="p5-btn reset-btn" @click="resetFilters">
+        <P5Button v-if="isFiltered" class="reset-btn" @click="resetFilters">
           Reset filters
-        </button>
+        </P5Button>
       </div>
 
       <TransitionGroup v-if="results.length" name="grid" tag="div" class="project-grid">

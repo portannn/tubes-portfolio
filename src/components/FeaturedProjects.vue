@@ -1,4 +1,5 @@
 <script setup>
+import P5Button from './ui/P5Button.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import ScreenshotFrame from './ScreenshotFrame.vue'
 import { useFeaturedProjects } from '../composables/useFeaturedProjects'
@@ -80,14 +81,9 @@ onUnmounted(() => {
         @keydown="onKeydown"
       >
         <div class="viewer">
-          <button
-            type="button"
-            class="p5-btn arrow prev"
-            aria-label="Previous project"
-            @click="show(active - 1)"
-          >
+          <P5Button class="arrow prev" aria-label="Previous project" @click="show(active - 1)">
             ◄
-          </button>
+          </P5Button>
 
           <div ref="trackRef" class="track" @scroll.passive="onScroll">
             <div
@@ -111,14 +107,9 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <button
-            type="button"
-            class="p5-btn arrow next"
-            aria-label="Next project"
-            @click="show(active + 1)"
-          >
+          <P5Button class="arrow next" aria-label="Next project" @click="show(active + 1)">
             ►
-          </button>
+          </P5Button>
         </div>
 
         <div class="dots" role="group" aria-label="Choose a project">
@@ -140,14 +131,14 @@ onUnmounted(() => {
       </div>
 
       <div class="footer-row">
-        <button type="button" class="p5-btn all-btn" @click="emit('showAll')">
+        <P5Button class="all-btn" @click="emit('showAll')">
           <span>See all {{ total }} projects</span>
           <span aria-hidden="true">►</span>
-        </button>
-        <button type="button" class="p5-btn p5-btn--ink top-btn" @click="emit('backToTop')">
+        </P5Button>
+        <P5Button variant="ink" class="top-btn" @click="emit('backToTop')">
           <span aria-hidden="true">▲</span>
           <span>Back to top</span>
-        </button>
+        </P5Button>
       </div>
     </div>
   </section>

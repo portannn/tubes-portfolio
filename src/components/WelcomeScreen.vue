@@ -1,4 +1,5 @@
 <script setup>
+import P5Button from './ui/P5Button.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { playSfx } from '../composables/useSfx'
 import { useCharacters } from '../composables/useCharacters'
@@ -117,10 +118,10 @@ onUnmounted(() => {
           <button type="button" class="start-btn" @click="handleEnter">
             <span class="start-label">ENTER</span>
           </button>
-          <button type="button" class="p5-btn projects-btn" @click="showProjects">
+          <P5Button class="projects-btn" @click="showProjects">
             <span>Projects</span>
             <span class="down" aria-hidden="true">▼</span>
-          </button>
+          </P5Button>
         </div>
       </div>
 

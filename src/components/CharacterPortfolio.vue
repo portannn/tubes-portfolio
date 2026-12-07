@@ -1,4 +1,6 @@
 <script setup>
+import P5Button from './ui/P5Button.vue'
+import P5Modal from './ui/P5Modal.vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import CertificatePreview from './CertificatePreview.vue'
 import ProjectCard from './ProjectCard.vue'
@@ -91,9 +93,9 @@ const form = reactive({
   email: '',
   message: '',
 })
-const sentSuccess = ref(false)
+const sentOpen = ref(false) // the "message prepared" dialog
+const sentName = ref('')
 let observer = null
-let resetTimer = null
 
 function scrollToSection(sectionId) {
   const el = document.getElementById(`section-${sectionId}`)
@@ -104,14 +106,11 @@ function scrollToSection(sectionId) {
 
 function submitMessage() {
   if (!form.name.trim() || !form.email.trim() || !form.message.trim()) return
-  sentSuccess.value = true
+  sentName.value = form.name.trim()
+  sentOpen.value = true
   form.name = ''
   form.email = ''
   form.message = ''
-  clearTimeout(resetTimer)
-  resetTimer = setTimeout(() => {
-    sentSuccess.value = false
-  }, 4000)
 }
 
 function setupObserver() {
@@ -161,7 +160,7 @@ onMounted(async () => {
 watch(
   () => props.character.id,
   async () => {
-    sentSuccess.value = false
+    sentOpen.value = false
     photoFailed.value = false
     window.scrollTo({ top: 0, behavior: 'smooth' })
     await nextTick()
@@ -174,7 +173,6 @@ watch(
 onUnmounted(() => {
   fitObserver?.disconnect()
   if (observer) observer.disconnect()
-  clearTimeout(resetTimer)
 })
 
 defineExpose({ scrollToSection })
@@ -184,25 +182,25 @@ defineExpose({ scrollToSection })
   <div class="portfolio-page">
     <!-- Switcher bar below the fixed top navbar -->
     <div class="switcher-bar">
-      <button type="button" class="p5-btn p5-btn--ink switch-back" @click="emit('backToSelect')">
+      <P5Button variant="ink" class="switch-back" @click="emit('backToSelect')">
         <svg viewBox="0 0 20 20" fill="none" class="switch-icon" aria-hidden="true">
           <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2.4" />
         </svg>
         <span>Select Character</span>
-      </button>
+      </P5Button>
 
       <div class="quick-roster" role="group" aria-label="Switch character">
-        <button
+        <P5Button
           v-for="item in allCharacters"
           :key="item.id"
-          type="button"
-          class="p5-btn p5-btn--ink roster-chip"
+          variant="ink"
+          class="roster-chip"
           :class="{ 'is-current': item.id === character.id }"
           :aria-pressed="item.id === character.id"
           @click="emit('switchCharacter', item.id)"
         >
           {{ item.name }}
-        </button>
+        </P5Button>
       </div>
     </div>
 
@@ -289,14 +287,13 @@ defineExpose({ scrollToSection })
           </div>
           <p class="card-desc">{{ exp.description }}</p>
           <div class="card-action-row">
-            <button
-              type="button"
-              class="p5-btn view-details-btn"
+            <P5Button
+              class="view-details-btn"
               @click="emit('openDetail', { kind: 'experience', index: idx })"
             >
               <span>View Details</span>
               <span class="detail-arrow" aria-hidden="true">►</span>
-            </button>
+            </P5Button>
           </div>
         </article>
       </div>
@@ -410,13 +407,12 @@ defineExpose({ scrollToSection })
           <h3 class="card-title">{{ cert.title }}</h3>
           <p class="cert-issuer">{{ cert.issuer }}</p>
           <p class="cert-year"><span class="p5-tag p5-tag--red">{{ cert.year }}</span></p>
-          <button
-            type="button"
-            class="p5-btn view-details-btn cert-btn"
+          <P5Button
+            class="view-details-btn cert-btn"
             @click="emit('openDetail', { kind: 'certificate', index: idx })"
           >
             View Details
-          </button>
+          </P5Button>
         </article>
       </div>
     </section>
@@ -435,25 +431,15 @@ defineExpose({ scrollToSection })
             discussions.
           </p>
           <div class="contact-links">
-            <a :href="`mailto:${character.contact.email}`" class="p5-btn contact-link email">
+            <P5Button :href="`mailto:${character.contact.email}`" class="contact-link email">
               {{ character.contact.email }}
-            </a>
-            <a
-              :href="character.contact.github"
-              target="_blank"
-              rel="noreferrer"
-              class="p5-btn contact-link"
-            >
+            </P5Button>
+            <P5Button external :href="character.contact.github" class="contact-link">
               GitHub
-            </a>
-            <a
-              :href="character.contact.linkedin"
-              target="_blank"
-              rel="noreferrer"
-              class="p5-btn contact-link"
-            >
+            </P5Button>
+            <P5Button external :href="character.contact.linkedin" class="contact-link">
               LinkedIn
-            </a>
+            </P5Button>
           </div>
         </div>
 
@@ -488,13 +474,19 @@ defineExpose({ scrollToSection })
               required
             ></textarea>
           </div>
-          <button type="submit" class="p5-btn p5-btn--ink submit-btn">Send Message</button>
-          <p v-if="sentSuccess" class="sent-toast" role="status">
-            Message prepared for {{ character.name }}!
-          </p>
+          <P5Button variant="ink" type="submit" class="submit-btn">Send Message</P5Button>
         </form>
       </div>
     </section>
+
+    <P5Modal v-model="sentOpen" title="Message prepared">
+      <p>
+        Thanks, {{ sentName }}! Your message for {{ character.name }} is ready.
+      </p>
+      <template #footer="{ close }">
+        <P5Button @click="close">OK</P5Button>
+      </template>
+    </P5Modal>
   </div>
 </template>
 
@@ -990,14 +982,6 @@ defineExpose({ scrollToSection })
 
 .submit-btn {
   align-self: flex-start;
-}
-
-.sent-toast {
-  padding: 6px 12px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--red-on);
-  background: var(--red);
 }
 
 .sr-only {

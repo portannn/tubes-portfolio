@@ -1,4 +1,5 @@
 <script setup>
+import P5Button from './ui/P5Button.vue'
 import { computed } from 'vue'
 import { useCharacters } from '../composables/useCharacters'
 import { playSfx } from '../composables/useSfx'
@@ -58,8 +59,8 @@ function offline() {
       </p>
 
       <div v-if="status === 'error' || status === 'empty'" class="actions">
-        <button type="button" class="p5-btn" @click="retry">Try again</button>
-        <button type="button" class="p5-btn p5-btn--ink" @click="offline">Use offline copy</button>
+        <P5Button @click="retry">Try again</P5Button>
+        <P5Button variant="ink" @click="offline">Use offline copy</P5Button>
       </div>
     </div>
   </section>
