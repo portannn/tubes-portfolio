@@ -8,6 +8,7 @@ import DataSourceBadge from './components/DataSourceBadge.vue'
 import ElementalTransition from './components/ElementalTransition.vue'
 import IntroVideoOverlay from './components/IntroVideoOverlay.vue'
 import P5Background from './components/P5Background.vue'
+import P5Footer from './components/ui/P5Footer.vue'
 import SfxToggle from './components/SfxToggle.vue'
 import TopNavbar from './components/TopNavbar.vue'
 import { useCharacters } from './composables/useCharacters'
@@ -306,6 +307,29 @@ function backToWelcome() {
   runComicTransition({ direction: 'reverse' }, () => go({ name: 'welcome' }))
 }
 
+// ---- footer -----------------------------------------------------------------------
+const footerLinks = computed(() =>
+  [
+    { key: 'welcome', label: 'Home' },
+    { key: 'projects', label: 'All projects' },
+    { key: 'select', label: 'The team' },
+  ].filter((link) => link.key !== viewMode.value)
+)
+const showFooter = computed(
+  () => dataStatus.value === 'ready' && !showIntro.value && viewMode.value !== 'select'
+)
+
+function handleFooterNavigate(key) {
+  if (key === 'welcome') backToWelcome()
+  else if (key === 'projects') showAllProjects()
+  else if (key === 'select') enterSelectScreen()
+}
+
+function scrollToTop() {
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, left: 0, behavior: calm ? 'instant' : 'smooth' })
+}
+
 function backToSelect() {
   playSfx('back')
   runComicTransition({ direction: 'reverse' }, () => go({ name: 'select' }))
@@ -418,6 +442,15 @@ const viewEvents = computed(() => {
           />
         </Transition>
       </RouterView>
+
+      <P5Footer
+        v-if="showFooter"
+        :team-name="TEAM.name"
+        tagline="UI Lanjut · Team Portfolio Website"
+        :links="footerLinks"
+        @navigate="handleFooterNavigate"
+        @top="scrollToTop"
+      />
     </main>
 
     <!-- Permanently mounted so BGM loops continuously from Intro across every page; button hidden only during Intro -->

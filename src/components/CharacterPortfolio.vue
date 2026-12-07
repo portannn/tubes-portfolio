@@ -1,7 +1,10 @@
 <script setup>
+import P5Button from './ui/P5Button.vue'
+import P5Modal from './ui/P5Modal.vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import CertificatePreview from './CertificatePreview.vue'
 import ProjectCard from './ProjectCard.vue'
+import { ransomWords } from '../utils/ransom'
 
 const props = defineProps({
   character: {
@@ -23,15 +26,47 @@ const emit = defineEmits(['backToSelect', 'switchCharacter', 'activeSectionChang
 // ---- hero ----------------------------------------------------------------------
 const displayName = computed(() => props.character.fullName || props.character.name)
 
-// Ransom-note name: letters grouped by word, so long names only wrap between words.
-const nameWords = computed(() => {
-  let i = 0
-  return displayName.value
-    .toUpperCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => Array.from(word).map((char) => ({ char, i: i++ })))
+// Ransom-note name: letters grouped by word, two words to a line ("Triztan Fairuz" /
+// "Portanio Herangga"); a line that does not fit still wraps between words.
+const nameLines = computed(() => {
+  const words = ransomWords(displayName.value)
+  const lines = []
+  for (let k = 0; k < words.length; k += 2) lines.push(words.slice(k, k + 2))
+  return lines
 })
+
+// The letters have different widths, so the name is sized by measuring: as big as it can be
+// (up to MAX_NAME_PX) while its longest line still fits the column. On a narrow screen the lines
+// are allowed to wrap between words instead of shrinking below MIN_NAME_PX.
+const MAX_NAME_PX = 49.6
+const MIN_NAME_PX = 27
+const heroInfoRef = ref(null)
+const ransomRef = ref(null)
+
+function fitName() {
+  const box = ransomRef.value
+  const column = heroInfoRef.value
+  if (!box || !column) return
+  const lines = box.querySelectorAll('.name-line')
+  const available = column.clientWidth
+  box.classList.remove('is-wrap')
+  let size = MAX_NAME_PX
+  // the gaps between tiles do not scale with the font, so shrink in a few steps until it fits
+  for (let step = 0; step < 6; step++) {
+    box.style.setProperty('--fit', size + 'px')
+    const widest = Math.max(1, ...Array.from(lines, (line) => line.scrollWidth))
+    if (widest <= available) return
+    size = Math.floor(((size * available) / widest) * 100) / 100 - 0.2
+    if (size < MIN_NAME_PX) break
+  }
+  if (size < MIN_NAME_PX) {
+    size = MIN_NAME_PX
+    box.classList.add('is-wrap')
+  }
+  box.style.setProperty('--fit', size + 'px')
+}
+
+let fitObserver = null
 
 const initials = computed(() => props.character.name.slice(0, 2).toUpperCase())
 const photoFailed = ref(false)
@@ -58,9 +93,9 @@ const form = reactive({
   email: '',
   message: '',
 })
-const sentSuccess = ref(false)
+const sentOpen = ref(false) // the "message prepared" dialog
+const sentName = ref('')
 let observer = null
-let resetTimer = null
 
 function scrollToSection(sectionId) {
   const el = document.getElementById(`section-${sectionId}`)
@@ -71,14 +106,11 @@ function scrollToSection(sectionId) {
 
 function submitMessage() {
   if (!form.name.trim() || !form.email.trim() || !form.message.trim()) return
-  sentSuccess.value = true
+  sentName.value = form.name.trim()
+  sentOpen.value = true
   form.name = ''
   form.email = ''
   form.message = ''
-  clearTimeout(resetTimer)
-  resetTimer = setTimeout(() => {
-    sentSuccess.value = false
-  }, 4000)
 }
 
 function setupObserver() {
@@ -112,6 +144,11 @@ function setupObserver() {
 
 onMounted(async () => {
   await nextTick()
+  fitName()
+  // the lettering fonts come from Google Fonts: measure again once they are in
+  document.fonts?.ready.then(fitName)
+  fitObserver = new ResizeObserver(fitName)
+  if (heroInfoRef.value) fitObserver.observe(heroInfoRef.value)
   setupObserver()
   if (props.initialSection) {
     setTimeout(() => scrollToSection(props.initialSection), 120)
@@ -123,18 +160,19 @@ onMounted(async () => {
 watch(
   () => props.character.id,
   async () => {
-    sentSuccess.value = false
+    sentOpen.value = false
     photoFailed.value = false
     window.scrollTo({ top: 0, behavior: 'smooth' })
     await nextTick()
+    fitName()
     setupObserver()
     emit('activeSectionChange', 'about')
   }
 )
 
 onUnmounted(() => {
+  fitObserver?.disconnect()
   if (observer) observer.disconnect()
-  clearTimeout(resetTimer)
 })
 
 defineExpose({ scrollToSection })
@@ -144,25 +182,25 @@ defineExpose({ scrollToSection })
   <div class="portfolio-page">
     <!-- Switcher bar below the fixed top navbar -->
     <div class="switcher-bar">
-      <button type="button" class="p5-btn p5-btn--ink switch-back" @click="emit('backToSelect')">
+      <P5Button variant="ink" class="switch-back" @click="emit('backToSelect')">
         <svg viewBox="0 0 20 20" fill="none" class="switch-icon" aria-hidden="true">
           <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2.4" />
         </svg>
         <span>Select Character</span>
-      </button>
+      </P5Button>
 
       <div class="quick-roster" role="group" aria-label="Switch character">
-        <button
+        <P5Button
           v-for="item in allCharacters"
           :key="item.id"
-          type="button"
-          class="p5-btn p5-btn--ink roster-chip"
+          variant="ink"
+          class="roster-chip"
           :class="{ 'is-current': item.id === character.id }"
           :aria-pressed="item.id === character.id"
           @click="emit('switchCharacter', item.id)"
         >
           {{ item.name }}
-        </button>
+        </P5Button>
       </div>
     </div>
 
@@ -184,18 +222,21 @@ defineExpose({ scrollToSection })
         <p class="status">{{ character.about.status }}</p>
       </div>
 
-      <div class="hero-info">
-        <div class="hero-meta">
-          <span class="p5-tag p5-tag--red">CHARACTER {{ character.code }}</span>
-          <span class="p5-tag p5-tag--solid">{{ character.classTitle }}</span>
-        </div>
-
+      <div ref="heroInfoRef" class="hero-info">
         <h1 class="hero-name">
           <span class="sr-only">{{ displayName }}</span>
-          <span class="ransom" aria-hidden="true">
-            <span v-for="(word, w) in nameWords" :key="w" class="word">
-              <span v-for="letter in word" :key="letter.i" class="ltr" :style="{ '--i': letter.i }">
-                {{ letter.char }}
+          <span ref="ransomRef" class="ransom" aria-hidden="true">
+            <span v-for="(line, l) in nameLines" :key="l" class="name-line">
+              <span v-for="(word, w) in line" :key="w" class="word">
+                <span
+                  v-for="letter in word"
+                  :key="letter.i"
+                  class="ltr rn"
+                  :class="`rn--${letter.tone}`"
+                  :style="letter.style"
+                >
+                  {{ letter.char }}
+                </span>
               </span>
             </span>
           </span>
@@ -246,14 +287,13 @@ defineExpose({ scrollToSection })
           </div>
           <p class="card-desc">{{ exp.description }}</p>
           <div class="card-action-row">
-            <button
-              type="button"
-              class="p5-btn view-details-btn"
+            <P5Button
+              class="view-details-btn"
               @click="emit('openDetail', { kind: 'experience', index: idx })"
             >
               <span>View Details</span>
               <span class="detail-arrow" aria-hidden="true">►</span>
-            </button>
+            </P5Button>
           </div>
         </article>
       </div>
@@ -367,13 +407,12 @@ defineExpose({ scrollToSection })
           <h3 class="card-title">{{ cert.title }}</h3>
           <p class="cert-issuer">{{ cert.issuer }}</p>
           <p class="cert-year"><span class="p5-tag p5-tag--red">{{ cert.year }}</span></p>
-          <button
-            type="button"
-            class="p5-btn view-details-btn cert-btn"
+          <P5Button
+            class="view-details-btn cert-btn"
             @click="emit('openDetail', { kind: 'certificate', index: idx })"
           >
             View Details
-          </button>
+          </P5Button>
         </article>
       </div>
     </section>
@@ -392,25 +431,15 @@ defineExpose({ scrollToSection })
             discussions.
           </p>
           <div class="contact-links">
-            <a :href="`mailto:${character.contact.email}`" class="p5-btn contact-link email">
+            <P5Button :href="`mailto:${character.contact.email}`" class="contact-link email">
               {{ character.contact.email }}
-            </a>
-            <a
-              :href="character.contact.github"
-              target="_blank"
-              rel="noreferrer"
-              class="p5-btn contact-link"
-            >
+            </P5Button>
+            <P5Button external :href="character.contact.github" class="contact-link">
               GitHub
-            </a>
-            <a
-              :href="character.contact.linkedin"
-              target="_blank"
-              rel="noreferrer"
-              class="p5-btn contact-link"
-            >
+            </P5Button>
+            <P5Button external :href="character.contact.linkedin" class="contact-link">
               LinkedIn
-            </a>
+            </P5Button>
           </div>
         </div>
 
@@ -445,13 +474,19 @@ defineExpose({ scrollToSection })
               required
             ></textarea>
           </div>
-          <button type="submit" class="p5-btn p5-btn--ink submit-btn">Send Message</button>
-          <p v-if="sentSuccess" class="sent-toast" role="status">
-            Message prepared for {{ character.name }}!
-          </p>
+          <P5Button variant="ink" type="submit" class="submit-btn">Send Message</P5Button>
         </form>
       </div>
     </section>
+
+    <P5Modal v-model="sentOpen" title="Message prepared">
+      <p>
+        Thanks, {{ sentName }}! Your message for {{ character.name }} is ready.
+      </p>
+      <template #footer="{ close }">
+        <P5Button @click="close">OK</P5Button>
+      </template>
+    </P5Modal>
   </div>
 </template>
 
@@ -459,6 +494,7 @@ defineExpose({ scrollToSection })
 .portfolio-page {
   position: relative;
   z-index: 10;
+  font-family: var(--font-body);
   max-width: 1000px;
   margin: 0 auto;
   padding: 104px 24px 96px;
@@ -597,50 +633,36 @@ defineExpose({ scrollToSection })
   gap: 18px;
 }
 
-.hero-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
 .ransom {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-  font-family: var(--font-p5);
-  font-size: clamp(2rem, 5vw, 3.5rem);
+  flex-direction: column;
+  gap: 10px;
+  font-size: var(--fit, 3.1rem); /* set by fitName() in the script */
   font-weight: 400;
   line-height: 1.05;
 }
 
+.name-line {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px 18px;
+}
+
+/* too narrow even at the smallest size: let a line wrap between its words */
+.is-wrap .name-line {
+  flex-wrap: wrap;
+}
+
 .word {
   display: flex;
+  align-items: center;
   gap: 4px;
 }
 
+/* the tile itself is .rn in p5.css; here only the entrance */
 .ltr {
-  --r: -3deg;
-  display: inline-block;
-  padding: 0.04em 0.12em 0;
-  color: var(--ink);
-  background: var(--paper);
-  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.7);
-  transform: rotate(var(--r));
   animation: letterDrop 520ms cubic-bezier(0.22, 1.4, 0.36, 1) backwards;
   animation-delay: calc(80ms + var(--i) * 30ms);
-}
-
-.ltr:nth-child(3n + 2) {
-  --r: 3deg;
-  color: var(--red-on);
-  background: var(--red);
-}
-
-.ltr:nth-child(3n + 3) {
-  --r: -1.5deg;
-  color: var(--paper);
-  background: var(--ink);
-  outline: 2px solid var(--paper);
 }
 
 .hero-role {
@@ -962,14 +984,6 @@ defineExpose({ scrollToSection })
   align-self: flex-start;
 }
 
-.sent-toast {
-  padding: 6px 12px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--red-on);
-  background: var(--red);
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1018,8 +1032,11 @@ defineExpose({ scrollToSection })
     text-align: center;
   }
 
-  .hero-meta,
   .ransom {
+    align-items: center;
+  }
+
+  .name-line {
     justify-content: center;
   }
 

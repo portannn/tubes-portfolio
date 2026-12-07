@@ -1,4 +1,5 @@
 <script setup>
+import P5Button from './ui/P5Button.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import CharacterCard from './CharacterCard.vue'
 import { useCharacterSelection } from '../composables/useCharacterSelection'
@@ -217,12 +218,12 @@ onUnmounted(() => {
     @pointerleave="onAmbientLeave"
   >
     <div class="select-topbar">
-      <button type="button" class="p5-btn p5-btn--ink back-btn" @click="emit('back')">
+      <P5Button variant="ink" class="back-btn" @click="emit('back')">
         <svg viewBox="0 0 20 20" fill="none" class="back-icon" aria-hidden="true">
           <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2.4" />
         </svg>
-        <span>Kembali</span>
-      </button>
+        <span>Back</span>
+      </P5Button>
     </div>
 
     <div class="select-header">

@@ -1,4 +1,5 @@
 <script setup>
+import P5Button from './ui/P5Button.vue'
 /**
  * One project as a card. Used by the welcome screen showcase (with `owner`, which adds a
  * link to that member's portfolio) and by each member's portfolio (without it).
@@ -22,15 +23,14 @@ const emit = defineEmits(['open', 'openOwner'])
     </ul>
 
     <div class="project-actions">
-      <button
-        type="button"
-        class="p5-btn view-details-btn"
+      <P5Button
+        class="view-details-btn"
         :aria-label="`View details of ${project.title}`"
         @click="emit('open')"
       >
         <span>View Details</span>
         <span class="detail-arrow" aria-hidden="true">►</span>
-      </button>
+      </P5Button>
 
       <button
         v-if="owner"
@@ -79,6 +79,7 @@ const emit = defineEmits(['open', 'openOwner'])
 }
 
 .project-desc {
+  font-family: var(--font-body);
   font-size: 0.88rem;
   line-height: 1.7;
   color: var(--paper-dim);

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import CharacterAvatar from './CharacterAvatar.vue'
 import { playSfx } from '../composables/useSfx'
 import { createSpring } from '../composables/useSpring'
+import { ransomWords } from '../utils/ransom'
 
 /**
  * Persona 5 style character card.
@@ -66,7 +67,7 @@ const initials = computed(() => {
   return raw.toUpperCase()
 })
 
-const letters = computed(() => Array.from((props.character.name || '').toUpperCase()))
+const nameWords = computed(() => ransomWords(props.character.name || ''))
 const slashDisplayName = computed(() =>
   (props.character.fullName || props.character.name || '').toUpperCase()
 )
@@ -230,7 +231,15 @@ defineExpose({
 
             <span class="front-text" aria-hidden="true">
               <span class="name">
-                <span v-for="(letter, i) in letters" :key="i" class="ltr">{{ letter }}</span>
+                <span v-for="(word, w) in nameWords" :key="w" class="word">
+                  <span
+                    v-for="letter in word"
+                    :key="letter.i"
+                    class="ltr rn"
+                    :class="`rn--${letter.tone}`"
+                    :style="letter.style"
+                  >{{ letter.char }}</span>
+                </span>
               </span>
               <span class="role">{{ character.role }}</span>
             </span>
@@ -776,42 +785,25 @@ defineExpose({
   translate: calc(var(--ax, 0) * 12px * var(--s)) calc(var(--ay, 0) * 12px * var(--s));
 }
 
-/* ransom-note lettering */
+/* ransom-note lettering: the tiles are .rn in p5.css */
 .name {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 2px;
-  font-family: var(--font-p5);
-  font-size: max(18px, calc(28px * var(--s)));
+  gap: 4px 10px; /* wide column gap keeps the words apart */
+  font-size: max(14px, calc(21px * var(--s)));
   line-height: 1;
 }
 
-.ltr {
-  display: inline-block;
-  padding: 0.08em 0.16em 0.02em;
-  background: var(--paper);
-  color: var(--ink);
+.word {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
-.ltr:nth-child(3n + 2) {
-  background: var(--red);
+/* accent tiles take the card's own text colour */
+.ltr.rn--2 {
   color: var(--card-on);
-  transform: rotate(-4deg) translateY(-2px);
-  transition:
-    background-color 220ms var(--ease),
-    color 220ms var(--ease);
-}
-
-.ltr:nth-child(3n + 3) {
-  background: var(--ink);
-  color: var(--paper);
-  outline: 2px solid var(--paper);
-  transform: rotate(3deg) translateY(1px);
-}
-
-.ltr:nth-child(3n + 1) {
-  transform: rotate(-1.5deg);
 }
 
 .role {

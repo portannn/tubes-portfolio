@@ -1,8 +1,10 @@
 <script setup>
+import P5Button from './ui/P5Button.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { playSfx } from '../composables/useSfx'
 import { useCharacters } from '../composables/useCharacters'
 import { TEAM } from '../data/team'
+import { ransomWords } from '../utils/ransom'
 import FeaturedProjects from './FeaturedProjects.vue'
 import ColumnsGrid from './welcome/ColumnsGrid.vue'
 import ShardsGrid from './welcome/ShardsGrid.vue'
@@ -32,28 +34,8 @@ const GridComponent = computed(() => {
 })
 
 // The team name as ransom-note lettering. Letters are grouped by word, so the name only
-// wraps between words; `i` runs across the whole name.
-let letterCount = 0
-const TITLE_WORDS = TEAM.name
-  .toUpperCase()
-  .split(/\s+/)
-  .map((word) => Array.from(word).map((char) => ({ char, i: letterCount++ })))
-
-// per-letter tilt and vertical offset
-const LETTER_STYLE = [
-  { r: -4, y: 0 },
-  { r: 3, y: -4 },
-  { r: -2, y: 3 },
-  { r: 4, y: -2 },
-  { r: -3, y: 4 },
-  { r: 2, y: -3 },
-  { r: -5, y: 1 },
-]
-
-function letterStyle(i) {
-  const l = LETTER_STYLE[i % LETTER_STYLE.length]
-  return { '--i': i, '--r': `${l.r}deg`, '--y': `${l.y}px` }
-}
+// wraps between words.
+const TITLE_WORDS = ransomWords(TEAM.name)
 
 function handleEnter() {
   emit('enter')
@@ -118,9 +100,9 @@ onUnmounted(() => {
               <span
                 v-for="letter in word"
                 :key="letter.i"
-                class="ltr"
-                :class="`tone-${letter.i % 3}`"
-                :style="letterStyle(letter.i)"
+                class="ltr rn"
+                :class="`rn--${letter.tone}`"
+                :style="letter.style"
               >
                 {{ letter.char }}
               </span>
@@ -136,10 +118,10 @@ onUnmounted(() => {
           <button type="button" class="start-btn" @click="handleEnter">
             <span class="start-label">ENTER</span>
           </button>
-          <button type="button" class="p5-btn projects-btn" @click="showProjects">
+          <P5Button class="projects-btn" @click="showProjects">
             <span>Projects</span>
             <span class="down" aria-hidden="true">▼</span>
-          </button>
+          </P5Button>
         </div>
       </div>
 
@@ -206,7 +188,6 @@ onUnmounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 14px 0.65em; /* the wide column gap keeps the words apart */
-  font-family: var(--font-p5);
   font-size: clamp(2.2rem, 3.8vw, 3.5rem);
   font-weight: 400;
   line-height: 1.05;
@@ -214,30 +195,15 @@ onUnmounted(() => {
 
 .word {
   display: flex;
+  align-items: center;
   gap: 5px;
 }
 
+/* the tile itself is .rn in p5.css; here only the entrance */
 .ltr {
-  display: inline-block;
-  padding: 0.06em 0.14em 0.02em;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 4px 4px 0 rgba(15, 15, 15, 0.7);
-  transform: translateY(var(--y)) rotate(var(--r));
   /* drops in with a slight overshoot, staggered per letter */
   animation: letterDrop 560ms cubic-bezier(0.22, 1.4, 0.36, 1) backwards;
   animation-delay: calc(160ms + var(--i) * 32ms);
-}
-
-.ltr.tone-1 {
-  background: var(--red);
-  color: var(--paper);
-}
-
-.ltr.tone-2 {
-  background: var(--ink);
-  color: var(--paper);
-  outline: 3px solid var(--paper);
 }
 
 .slab {

@@ -652,10 +652,11 @@ export const CHARACTERS = [
     id: 'triztan',
     code: '03',
     name: 'Triztan',
+    fullName: 'Triztan Fairuz Portanio Herangga',
     element: 'dark-light',
     role: 'Backend & Cloud Engineer',
-    classTitle: 'Cyber Sentinel',
-    tagline: 'Engineering fast APIs, clean data pipelines, and reliable deployments.',
+    classTitle: 'AI Engineer',
+    tagline: 'Building RAG-powered AI tools and the backends that keep them honest.',
     accentHex: '#88205c',
     secondaryHex: '#4c1034',
     accentRgb: '136, 32, 92',
@@ -676,73 +677,227 @@ export const CHARACTERS = [
     shardAvatarUrl: '/team/triztan-shard.png?v=2',
     cardFrontUrl: '/team/triztan-cutout.png',
     stats: [
-      { label: 'Backend', value: 95 },
-      { label: 'DevOps', value: 90 },
-      { label: 'Frontend', value: 80 },
+      { label: 'Applied AI', value: 90 },
+      { label: 'Backend', value: 88 },
+      { label: 'Data', value: 82 },
     ],
-    topSkills: ['Node.js', 'Go / Python', 'Docker', 'Redis'],
+    topSkills: ['RAG / LLM', 'Python / FastAPI', 'SQL', 'Docker'],
     about: {
-      headline: 'Designing dependable infrastructure, low-latency APIs, and secure systems.',
-      bio: 'A backend and cloud-focused developer who thrives on clean architecture, database indexing, container orchestration, and observability. Keeps applications fast, secure, and ready to scale.',
-      location: 'Indonesia',
-      status: 'Building Scalable Backends',
-      focus: 'Backend Systems & Cloud',
+      headline: 'Turning company documents into answers people can check.',
+      paragraphs: [
+        'Information Systems student with a dual focus on data analytics and applied AI. Hands-on experience building a RAG-based chatbot, including hybrid retrieval, source citation, and LLM routing between on-premise and commercial models.',
+        'Strong foundation in data mining, business intelligence, and SQL, with practical skills in Python, FastAPI, Express.js, and Flutter. Analytical, detail-oriented, and comfortable testing and debugging systems end to end in team projects.',
+      ],
+      location: 'Jakarta, Indonesia',
+      status: 'Open for Opportunities',
+      focus: 'Applied AI, RAG & Backend Systems',
     },
     experience: [
       {
-        period: '2025 — Present',
-        title: 'Backend & Infrastructure Lead',
-        organization: 'Tubes Portfolio Collective',
+        id: 'idx-intern',
+        period: 'Jul 2026 - Sep 2026',
+        type: 'Internship',
+        title: 'Software Developer Intern',
+        organization: 'Indonesia Stock Exchange (IDX)',
         description:
-          'Structured data schemas, modular asset workflows, and build optimization pipelines for fast production delivery.',
-      },
-      {
-        period: '2024 — 2025',
-        title: 'Backend Lab Assistant',
-        organization: 'Campus Computing Lab',
-        description:
-          'Mentored peers on REST API design, authentication security, Docker containers, and database normalization.',
+          'Built a proof-of-concept enterprise RAG chatbot in a two-person team, with LLM routing between an on-premise model and commercial APIs. Worked on the RAG pipeline, chat history, PDF export, source citations and confidence scoring.',
+        tools: ['Python', 'FastAPI', 'Next.js', 'PostgreSQL', 'ChromaDB', 'LangChain', 'Ollama', 'Docker'],
+        details: [
+          {
+            heading: 'Overview',
+            paragraphs: [
+              'During my internship at the Indonesia Stock Exchange, I worked in a two-person team on a proof of concept for an enterprise chatbot that answers questions from documents the organisation uploads. The requirements came from a function in an internal software requirements specification, and the goal was to show that such a chatbot could be useful without sending confidential data to outside providers.',
+            ],
+          },
+          {
+            heading: 'My Responsibilities',
+            paragraphs: [
+              '• RAG pipeline: hybrid retrieval that combines dense vector search (ChromaDB) with BM25 keyword search, and query rewriting that turns the chat history into a standalone search query.',
+              '• Answers users can check: source citations for every answer and a confidence score based on retrieval similarity.',
+              '• Chat history and PDF export of conversations.',
+              '• Contributed to the routing between an on-premise LLM (Ollama) and commercial APIs (Groq, Gemini, Mistral, Cloudflare), so sensitive or PII-containing prompts stay on-premise.',
+            ],
+          },
+          {
+            heading: 'Testing & Debugging',
+            paragraphs: [
+              'The project ended with 248 automated tests and a 63-scenario acceptance test. I traced the failing scenarios to six root causes and fixed the ones that were bugs, including a ranking bug where keyword (BM25) matches on exact identifiers were cut off before they reached the answer, and a typo-tolerance gap that let a sensitive prompt slip past the on-premise routing check.',
+            ],
+          },
+          {
+            heading: 'Collaboration',
+            paragraphs: [
+              'The work was split flexibly: we agreed on each feature before building it. My teammate focused mainly on authentication, multi-factor login, guardrails, the helpdesk and most of the frontend, while I focused on retrieval and the answer pipeline.',
+            ],
+          },
+        ],
       },
     ],
     education: [
       {
-        period: '2023 — Present',
-        degree: 'Bachelor of Informatics / Computer Science',
-        institution: 'University Informatics Program',
-        highlights: 'Focus on Distributed Systems, Network Security, and Cloud Computing.',
+        period: '2023 – Present',
+        type: 'University',
+        degree: 'Information Systems',
+        institution: 'Telkom University Jakarta',
+        highlights:
+          'GPA 3.71/4.00. Studying how information systems, software and business processes fit together, with a growing focus on AI and RAG. Currently working on a capstone project and a final thesis.',
+      },
+      {
+        period: '2019 – 2022',
+        type: 'Senior High School',
+        degree: 'Social Studies',
+        institution: 'SMA Yayasan Pupuk Kaltim, Bontang',
+        highlights: 'Completed senior high school with a focus on social studies.',
       },
     ],
     projects: [
       {
-        title: 'Sentinel Auth Gateway',
-        category: 'Security & Backend',
-        groups: ['Backend'],
+        id: 'enterprise-rag-chatbot',
+        title: 'Enterprise RAG Chatbot',
+        category: 'Internship Proof of Concept',
+        groups: ['Web', 'Backend'],
+        period: '2026',
+        role: 'RAG & Backend Developer',
         description:
-          'Stateless JWT & session gateway with rate limiting, audit logging, and clean service-to-service verification.',
-        tech: ['Go', 'Redis', 'Docker'],
-        link: '#projects',
+          'Enterprise chatbot grounded in company documents. Sensitive prompts stay on a local on-premise LLM, everything else can use commercial APIs, and low-confidence answers escalate to a human helpdesk.',
+        tech: ['Python', 'FastAPI', 'Next.js', 'PostgreSQL', 'ChromaDB', 'LangChain', 'Ollama', 'Docker'],
+        link: 'https://github.com/jonathankenan/enterprise-rag-chatbot',
+        details: [
+          {
+            heading: 'Overview',
+            paragraphs: [
+              'A proof of concept built during my internship at the Indonesia Stock Exchange in a two-person team. Users ask questions and get answers grounded in documents the organisation uploaded. Before a prompt reaches any model it is checked: if it contains sensitive keywords or personal data, it is forced to the on-premise model so nothing confidential leaves the building.',
+              'Repository: https://github.com/jonathankenan/enterprise-rag-chatbot',
+            ],
+          },
+          {
+            heading: 'Retrieval Pipeline (my part)',
+            paragraphs: [
+              '• Hybrid retrieval: ChromaDB dense vectors (all-MiniLM-L6-v2 embeddings) combined with BM25 keyword search through LangChain’s EnsembleRetriever.',
+              '• Query rewriting: the chat history is condensed into a standalone search query, so follow-up questions still find the right passages.',
+              '• Source citations and a confidence score for every answer, chat history, and PDF export of a conversation.',
+            ],
+          },
+          {
+            heading: 'LLM Routing & Privacy',
+            paragraphs: [
+              '• Five LLM backends behind one interface: Ollama on-premise plus Groq, Gemini, Mistral and Cloudflare Workers AI.',
+              '• Personal data is masked with Microsoft Presidio before it reaches a model and restored in the reply, and an IT admin can force every request on-premise.',
+              '• When retrieval confidence is too low, the system opens a helpdesk ticket instead of guessing.',
+            ],
+          },
+          {
+            heading: 'Quality',
+            paragraphs: [
+              '248 automated tests and a 63-scenario acceptance test, with the failures traced to six root causes. Authentication, MFA, guardrails and the helpdesk were built mainly by my teammate.',
+            ],
+          },
+        ],
       },
       {
-        title: 'Pulse Metrics Collector',
-        category: 'Observability Tool',
-        groups: ['Backend'],
+        id: 'gymbro',
+        title: 'Gymbro',
+        category: 'Fitness Mobile App (Team Project)',
+        groups: ['Mobile', 'Backend'],
+        period: 'Apr - Jun 2026',
+        role: 'Full-Stack Developer, Workout Catalogue Module',
         description:
-          'Lightweight telemetry aggregator tracking API latency percentiles and service health checks in real time.',
-        tech: ['Node.js', 'PostgreSQL', 'Vite'],
-        link: '#projects',
+          'Fitness and lifestyle mobile app built by a 7-person Scrum team, where every member owned one feature module end to end. I built the workout catalogue and discovery module, from database schema to Flutter screens.',
+        tech: ['Flutter', 'Express.js', 'MySQL', 'REST API', 'Scrum', 'Git'],
+        link: 'https://github.com/PPL-Kelompok-C-Tugas-Besar/S1SIKJ2305-KELC',
+        details: [
+          {
+            heading: 'Overview',
+            paragraphs: [
+              'Gymbro is the team project for the Software Engineering Project course at Telkom University: a fitness app for students with a workout catalogue, progress tracking and a simulated supplement marketplace. One Flutter app serves both users and admins, backed by an Express REST API and a cloud-hosted MySQL database.',
+              'Repository: https://github.com/PPL-Kelompok-C-Tugas-Besar/S1SIKJ2305-KELC',
+            ],
+          },
+          {
+            heading: 'My Module: Workout Catalogue & Discovery',
+            paragraphs: [
+              '• MySQL schema and seed data for the exercise catalogue.',
+              '• Express REST endpoints that serve the catalogue.',
+              '• Flutter screens with filters by muscle group and difficulty, and exercise detail pages with visual guides and written instructions.',
+              '• Refactored the home screen and introduced a shared colour palette so the screens look consistent.',
+            ],
+          },
+          {
+            heading: 'Working With the Team',
+            paragraphs: [
+              'Other modules depend on the catalogue data, such as workout sessions and daily recommendations, so the endpoints had to fit what teammates needed. The team worked in two Scrum sprints over 11 weeks, tracked in Jira, with a feature-branch workflow and pull requests into a shared develop branch.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'coinpath',
+        title: 'Coinpath',
+        category: 'Personal Budgeting PWA',
+        groups: ['Web'],
+        period: '2026',
+        role: 'Solo Developer',
+        description:
+          'A personal budgeting app: track spending against per-category monthly limits and an allowance, follow savings goals, and see where the money went. Installable, works offline, and syncs through Firebase.',
+        tech: ['Vanilla JS', 'PWA', 'Firebase', 'Firestore', 'Vercel', 'Playwright'],
+        link: 'https://coinpath-app.vercel.app/',
+        details: [
+          {
+            heading: 'Overview',
+            paragraphs: [
+              'Coinpath is a rupiah-first budgeting app that I built on my own. It is deliberately small: no framework and no build step, just HTML, CSS and JavaScript, with Firebase for sign-in and data and Vercel for hosting.',
+              'Live: https://coinpath-app.vercel.app/',
+              'Repository: https://github.com/portannn/coinpath-app',
+            ],
+          },
+          {
+            heading: 'Features',
+            paragraphs: [
+              '• Five screens: home, budgets, trends, history and more, all following one selected month.',
+              '• Per-category limits with colour-coded warnings, savings goals, recurring transactions, and CSV import and export.',
+              '• Hand-rolled charts (no chart library) and light and dark themes.',
+              '• A "left today" figure and a need/want tag on every expense, to make impulse spending visible on the day it happens.',
+            ],
+          },
+          {
+            heading: 'Offline & Sync',
+            paragraphs: [
+              'The app installs to the home screen and works offline through a service worker and Firestore’s local cache. A sync indicator tells offline, saving, reconnecting and error apart, because each one has a different fix. Firestore security rules keep every user’s data private, and Playwright test suites cover the logic and the main UI flows.',
+            ],
+          },
+        ],
       },
     ],
-    skills: [
-      { name: 'Node.js / Go APIs', level: 95 },
-      { name: 'PostgreSQL & Redis', level: 91 },
-      { name: 'Docker & CI/CD', level: 89 },
-      { name: 'Auth & Security Best Practices', level: 90 },
-      { name: 'Vue.js Frontend Basics', level: 80 },
-    ],
+    skillGroups: {
+      hard: [
+        {
+          category: 'AI & Data',
+          items: ['RAG', 'LLM Integration', 'LangChain', 'ChromaDB', 'Ollama', 'Python', 'SQL', 'K-Means / CRISP-DM'],
+        },
+        {
+          category: 'Backend',
+          items: ['FastAPI', 'Express.js', 'REST APIs', 'PostgreSQL', 'MySQL', 'Firebase / Firestore'],
+        },
+        {
+          category: 'Frontend & Tools',
+          items: ['Next.js', 'Flutter', 'JavaScript', 'Git / GitHub', 'Docker', 'Vercel', 'Playwright', 'Linux'],
+        },
+      ],
+      soft: [
+        {
+          category: 'Interpersonal',
+          items: ['Teamwork', 'Communication', 'Scrum Collaboration'],
+        },
+        {
+          category: 'Self-Management',
+          items: ['Analytical Thinking', 'Attention to Detail', 'Testing & Debugging', 'Continuous Learning'],
+        },
+      ],
+    },
     contact: {
-      email: 'triztan@portfolio.dev',
-      github: 'https://github.com',
-      linkedin: 'https://linkedin.com',
+      email: 'kingswata@gmail.com',
+      github: 'https://github.com/portannn',
+      linkedin: 'https://linkedin.com/in/triztan-2005',
     },
   },
   {

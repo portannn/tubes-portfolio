@@ -18,6 +18,41 @@
   --paper-dim: rgba(245, 245, 245, 0.8);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --font-p5: 'Anton', 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
+  /* running text of the member pages (RocknRoll One, from Google Fonts) */
+  --font-body: 'RocknRoll One', var(--font-sans);
+}
+
+/*
+ * One letter of ransom-note lettering (see src/utils/ransom.js): a paper tile with its own
+ * typeface, size, tilt and offset, set through --rn-face, --rn-weight, --sz, --r, --y and --px.
+ * The paper is `rn--0` white, `rn--1` newspaper cream, `rn--2` accent, `rn--3` ink with a white edge.
+ */
+.rn {
+  display: inline-block;
+  padding: 0.1em var(--px, 0.14em) 0.04em;
+  font-family: var(--rn-face, var(--font-p5));
+  font-weight: var(--rn-weight, 400);
+  font-size: calc(var(--sz, 1) * 1em);
+  line-height: 1;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 3px 3px 0 rgba(15, 15, 15, 0.55);
+  transform: translateY(var(--y, 0)) rotate(var(--r, 0deg));
+}
+
+.rn--1 {
+  background: #efe3cb;
+}
+
+.rn--2 {
+  color: var(--red-on);
+  background: var(--red);
+}
+
+.rn--3 {
+  color: var(--paper);
+  background: var(--ink);
+  outline: 2px solid var(--paper);
 }
 
 /* ink panel with a white edge, a hard shadow and an accent tab on the top-left corner */
@@ -84,6 +119,46 @@
 .p5-btn--ink {
   color: var(--paper);
   background: var(--ink);
+}
+
+/* size, width and state modifiers (see components/ui/P5Button.vue) */
+.p5-btn--sm {
+  min-height: 32px;
+  padding: 3px 12px;
+  font-size: 0.8rem;
+}
+
+.p5-btn--block {
+  display: flex;
+  width: 100%;
+}
+
+.p5-btn:disabled,
+.p5-btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.55;
+  box-shadow: 4px 4px 0 rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+}
+
+.p5-btn.is-loading {
+  cursor: progress;
+}
+
+.p5-btn.is-loading::after {
+  content: '';
+  width: 0.9em;
+  height: 0.9em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: p5-btn-spin 700ms linear infinite;
+}
+
+@keyframes p5-btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* small label; solid = white, outline = default */
@@ -169,5 +244,9 @@
   .p5-btn:focus-visible,
   .p5-btn:active {
     transform: skewX(-8deg);
+  }
+
+  .p5-btn.is-loading::after {
+    animation-duration: 2s;
   }
 }

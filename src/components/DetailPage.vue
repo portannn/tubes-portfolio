@@ -1,4 +1,5 @@
 <script setup>
+import P5Button from './ui/P5Button.vue'
 import { computed, onMounted, onUnmounted } from 'vue'
 import CertificatePreview from './CertificatePreview.vue'
 
@@ -119,12 +120,12 @@ onUnmounted(() => {
   <article v-if="item" class="detail-page">
     <!-- Top action bar -->
     <div class="detail-topbar">
-      <button type="button" class="p5-btn p5-btn--ink back-btn" @click="emit('back')">
+      <P5Button variant="ink" class="back-btn" @click="emit('back')">
         <svg viewBox="0 0 20 20" fill="none" class="btn-icon" aria-hidden="true">
           <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2.4" />
         </svg>
         <span>{{ backLabel || `Back to ${character.fullName || character.name}` }}</span>
-      </button>
+      </P5Button>
 
       <div class="kind-pill">{{ kindLabel }}</div>
     </div>
@@ -149,24 +150,18 @@ onUnmounted(() => {
         <div class="certificate-visual-box">
           <CertificatePreview :certificate="item" expanded />
           <div v-if="item.imageUrl || item.pdfUrl" class="certificate-actions">
-            <a
+            <P5Button
               v-if="item.imageUrl"
+              variant="ink"
+              external
               :href="item.imageUrl"
-              target="_blank"
-              rel="noreferrer"
-              class="p5-btn p5-btn--ink cert-file-btn"
+              class="cert-file-btn"
             >
               View Full Image
-            </a>
-            <a
-              v-if="item.pdfUrl"
-              :href="item.pdfUrl"
-              target="_blank"
-              rel="noreferrer"
-              class="p5-btn cert-file-btn"
-            >
+            </P5Button>
+            <P5Button v-if="item.pdfUrl" external :href="item.pdfUrl" class="cert-file-btn">
               Open Official PDF
-            </a>
+            </P5Button>
           </div>
         </div>
         <div class="certificate-meta-grid">
@@ -208,16 +203,16 @@ onUnmounted(() => {
       class="section-jump-bar"
       aria-label="Detail sections"
     >
-      <button
+      <P5Button
         v-for="(sec, idx) in detailSections"
         :key="sec.heading"
-        type="button"
-        class="p5-btn p5-btn--ink jump-pill"
+        variant="ink"
+        class="jump-pill"
         @click="scrollToDetailSection(slugify(sec.heading, idx))"
       >
         <span class="jump-num">{{ String(idx + 1).padStart(2, '0') }}</span>
         <span>{{ sec.heading }}</span>
-      </button>
+      </P5Button>
     </nav>
 
     <!-- Full-page detailed sections -->
@@ -271,6 +266,7 @@ onUnmounted(() => {
 .detail-page {
   position: relative;
   z-index: 10;
+  font-family: var(--font-body);
   max-width: 980px;
   margin: 0 auto;
   padding: 36px 24px 96px;
