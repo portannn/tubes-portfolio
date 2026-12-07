@@ -221,7 +221,7 @@ onUnmounted(() => {
         <svg viewBox="0 0 20 20" fill="none" class="back-icon" aria-hidden="true">
           <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2.4" />
         </svg>
-        <span>Kembali</span>
+        <span>Back</span>
       </button>
     </div>
 

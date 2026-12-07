@@ -79,6 +79,7 @@ const emit = defineEmits(['open', 'openOwner'])
 }
 
 .project-desc {
+  font-family: var(--font-body);
   font-size: 0.88rem;
   line-height: 1.7;
   color: var(--paper-dim);

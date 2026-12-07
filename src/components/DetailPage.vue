@@ -271,6 +271,7 @@ onUnmounted(() => {
 .detail-page {
   position: relative;
   z-index: 10;
+  font-family: var(--font-body);
   max-width: 980px;
   margin: 0 auto;
   padding: 36px 24px 96px;
