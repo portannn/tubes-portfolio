@@ -1,8 +1,7 @@
 /**
- * Character data from mockapi.io.
+ * Character data: the browser talks to /api/characters (server/handleCharacters.js), which talks
+ * to mockapi.io and checks the edit password for writes.
  *
- * Base URL: VITE_MOCKAPI_URL in .env, e.g. https://<project>.mockapi.io (plus the project's
- * prefix such as /api/v1, if it has one)
  * Resource: `characters`. mockapi gives every record its own numeric `id`, so the app's own id
  * ('dio', 'fahmi', ...) is stored as `slug`, and `order` keeps the roster order.
  * scripts/seed-mockapi.mjs uploads src/data/characters.js in that shape.
@@ -13,8 +12,7 @@ export function toBaseUrl(value) {
   return (value || '').trim().replace(/\/+$/, '').replace(/\/characters$/i, '')
 }
 
-export const API_BASE = toBaseUrl(import.meta.env?.VITE_MOCKAPI_URL)
-export const CHARACTERS_ENDPOINT = API_BASE ? `${API_BASE}/characters` : ''
+export const CHARACTERS_ENDPOINT = `${import.meta.env?.BASE_URL ?? '/'}api/characters`
 
 const TIMEOUT_MS = 10000
 
@@ -59,7 +57,7 @@ export async function fetchCharacters({
   timeoutMs = TIMEOUT_MS,
 } = {}) {
   if (!url) {
-    throw new ApiError('config', 'No API address set. Add VITE_MOCKAPI_URL to the .env file.')
+    throw new ApiError('config', 'No API address set.')
   }
 
   const controller = new AbortController()
@@ -82,6 +80,9 @@ export async function fetchCharacters({
   }
 
   if (!response.ok) {
+    // the server says so itself when MOCKAPI_URL is missing
+    const body = await response.json?.().catch(() => null)
+    if (body?.code === 'config') throw new ApiError('config', body.message, response.status)
     const hint = response.status === 404 ? ' (is the resource named "characters"?)' : ''
     throw new ApiError('http', `The server answered ${response.status}${hint}.`, response.status)
   }
@@ -93,4 +94,46 @@ export async function fetchCharacters({
     throw new ApiError('format', 'The server answer is not valid JSON.')
   }
   return parseCharacters(data)
+}
+
+// ---- editing -------------------------------------------------------------------
+async function write({ method, url, password, body, fetchImpl }) {
+  let response
+  try {
+    response = await fetchImpl(url, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'x-edit-password': encodeURIComponent(password), // headers only carry plain characters
+      },
+      body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    })
+  } catch {
+    throw new ApiError('network', 'Could not reach the server. Nothing may have been saved.')
+  }
+  const data = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw new ApiError('http', data?.message ?? `The server answered ${response.status}.`, response.status)
+  }
+  return data
+}
+
+/** Resolves if the password is right, rejects with an ApiError (status 401) if not. */
+export async function checkEditPassword(password, { fetchImpl = fetch, url = CHARACTERS_ENDPOINT } = {}) {
+  await write({ method: 'POST', url, password, fetchImpl })
+}
+
+/** Saves some sections of one member and returns the member as now stored. */
+export async function updateCharacter(id, changes, password, { fetchImpl = fetch, url = CHARACTERS_ENDPOINT } = {}) {
+  const record = await write({
+    method: 'PUT',
+    url: `${url}?slug=${encodeURIComponent(id)}`,
+    password,
+    body: changes,
+    fetchImpl,
+  })
+  if (!record?.name) throw new ApiError('format', 'The server did not send the saved data back.')
+  return normalizeCharacter(record)
 }

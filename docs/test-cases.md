@@ -1,7 +1,7 @@
 # Test cases and results
 
 Tugas Besar UI Lanjut, Team Portfolio Website ("The Phantom Thieves").
-Last run: 2026-12-07, branch `portofolio-triztan`.
+Last run: 2026-12-07, branch `portofolio-triztan`; section 3 counts and section 4a on 2026-12-19 (editing feature, not yet committed).
 
 ## 1. Scope and approach
 
@@ -16,8 +16,8 @@ Out of scope for now: unit tests of whole screens (`CharacterPortfolio`, `Detail
 
 | Group | Cases | Pass | Fail | Not run |
 |---|---|---|---|---|
-| Unit tests | 62 | 62 | 0 | 0 |
-| Manual / browser tests (section 4) | 28 | 17 | 0 | 11 |
+| Unit tests | 82 | 82 | 0 | 0 |
+| Manual / browser tests (sections 4 and 4a) | 40 | 29 | 0 | 11 |
 
 Unit test environment: Node v24.15.0, Vitest 5.1.2, jsdom. Run it yourself:
 
@@ -26,7 +26,7 @@ npm install
 npm test
 ```
 
-Expected output: `Test Files 6 passed (6)`, `Tests 62 passed (62)`.
+Expected output: `Test Files 8 passed (8)`, `Tests 82 passed (82)`. On Windows the path must start with a capital drive letter (`C:\...`).
 
 ## 3. Unit test cases
 
@@ -185,6 +185,25 @@ Environment for the cases marked "Pass": Microsoft Edge (headless), viewport 136
 | MT-RSP-03 | Phone: footer | Scroll to the bottom at 390 px | Footer buttons wrap into rows, nothing is cut off | Pass |
 | MT-RSP-04 | Desktop widths | Check Home, All projects and a member page at 1920, 1366 and 1024 px | No overlap or cut-off text | Not run |
 | MT-RSP-05 | Real phone and Safari | Open the deployed site on a phone (Safari and Chrome) | Same as MT-RSP-01 to 03; audio volume may differ on iOS | Not run |
+
+## 4a. Editing portfolios (CRUD)
+
+Run 2026-12-19 in headless Edge against a local mockapi stand-in, not the real mockapi.io. The 20 new unit tests are in `tests/handleCharacters.test.js` and `tests/editForms.test.js` (they are not listed one by one in section 3).
+
+| ID | Case | Steps | Expected | Result |
+|---|---|---|---|---|
+| MT-CRUD-01 | Visitor | Open a member page | A ? button; no edit or delete buttons | Pass |
+| MT-CRUD-02 | Wrong password | Press ?, type a wrong password | "Wrong password.", edit mode stays off | Pass |
+| MT-CRUD-03 | Right password | Press ?, type the password | "Edit mode" shows; add / edit / delete buttons appear | Pass |
+| MT-CRUD-04 | Required field | Save an empty project form | "Title is required.", nothing is sent | Pass |
+| MT-CRUD-05 | Create | Add a project to a member who has none | The card appears and has a detail page; other sections unchanged | Pass |
+| MT-CRUD-06 | Update | Edit an experience title | The form is filled in; the new title shows and is stored | Pass |
+| MT-CRUD-07 | Create skill group | Add a group under Hard Skills | It appears and is stored | Pass |
+| MT-CRUD-08 | Unsafe link | Save `javascript:alert(1)` as the GitHub link | Refused | Pass |
+| MT-CRUD-09 | Delete | Delete a project | A confirmation first; then it is gone | Pass |
+| MT-CRUD-10 | Reload and exit | Reload, then press Exit | Edit mode and data survive the reload; Exit hides the buttons | Pass |
+| MT-CRUD-11 | Phone | At 390 px use edit mode and open a form | No sideways scroll; the dialog fits | Pass |
+| MT-CRUD-12 | Offline copy | Use the offline copy | No ? button | Pass |
 
 ## 5. Known limits and open items
 

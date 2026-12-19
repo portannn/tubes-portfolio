@@ -16,7 +16,7 @@ Interactive dark-aurora team portfolio built with **Vue 3** and **Vite**.
 
 ```bash
 npm install
-cp .env.example .env    # then fill in VITE_MOCKAPI_URL (see below)
+cp .env.example .env    # then fill in MOCKAPI_URL and EDIT_PASSWORD (see below)
 npm run dev
 ```
 
@@ -36,10 +36,10 @@ Hosting needs a single-page-app fallback (every path serves `index.html`) so lin
 
 ## Team data API (mockapi.io)
 
-The roster (names, bios, experience, projects, contact, ...) is loaded from a [mockapi.io](https://mockapi.io) resource when the site starts: `GET {VITE_MOCKAPI_URL}/characters`.
+The roster (names, bios, experience, projects, contact, ...) is stored in a [mockapi.io](https://mockapi.io) resource. The browser only calls the site's own `/api/characters`; that server function (`api/characters.js`, logic in `server/handleCharacters.js`) talks to mockapi, so the mockapi address never reaches the browser.
 
 1. Create a mockapi.io project and a resource named **`characters`**.
-2. Put the project's address in `.env`: `VITE_MOCKAPI_URL=https://<project-id>.mockapi.io` (plus its prefix, such as `/api/v1`, if the project has one). The full resource URL ending in `/characters` works too.
+2. Put the project's address in `.env`: `MOCKAPI_URL=https://<project-id>.mockapi.io` (plus its prefix, such as `/api/v1`, if the project has one). The full resource URL ending in `/characters` works too.
 3. Upload the data: `node scripts/seed-mockapi.mjs` (add `--replace` to overwrite existing records, `--dry-run` to only preview). The script reads every record back and checks it arrived unchanged.
 4. Restart `npm run dev` after changing `.env`.
 
@@ -47,7 +47,31 @@ mockapi gives each record its own numeric `id`, so a member's id (`dio`, `fahmi`
 
 The site shows a **loading** screen while waiting, an **error** screen (no connection, timeout after 10 s, HTTP error, bad data, missing config) with *Try again*, and an **empty** screen when the list is empty. *Use offline copy* falls back to the data bundled in `src/data/characters.js`, marked with an "Offline data" badge.
 
-Code: `src/services/charactersApi.js` (request), `src/composables/useCharacters.js` (shared state), `src/components/ApiStatusScreen.vue` (loading / error / empty).
+Code: `src/services/charactersApi.js` (requests), `src/composables/useCharacters.js` (shared state), `src/components/ApiStatusScreen.vue` (loading / error / empty).
+
+## Editing portfolios (CRUD)
+
+Each member's portfolio has a **?** button in the bottom-right corner. It asks "What's the password?"; the right answer (`EDIT_PASSWORD`) turns on edit mode for that browser tab.
+
+| Section | Create | Read | Update | Delete |
+|---|---|---|---|---|
+| Experience, Education, Projects, Skill groups | ✓ | ✓ | ✓ | ✓ |
+| Contact links | | ✓ | ✓ | |
+
+| Request | Does | Password |
+|---|---|---|
+| `GET /api/characters` | the roster | no |
+| `POST /api/characters` | checks the password | yes |
+| `PUT /api/characters?slug=<member>` | saves the changed sections of one member | yes |
+
+- The password is checked by the server on every save, not only in the browser. Only the sections in the table can be written, links must be `http(s)`, and a wrong password is answered after a short delay. There is no lock-out, so use a long password.
+- One password for the whole team. If two people edit the same section of the same member at once, the last save wins.
+- Edits live in mockapi only. `node scripts/seed-mockapi.mjs --replace` overwrites them with `src/data/characters.js`.
+- Editing is off on the offline copy. Certificates and images are not editable.
+
+## Deploying to Vercel
+
+Import the repository (preset **Vite**), then add `MOCKAPI_URL` and `EDIT_PASSWORD` under Settings → Environment Variables (without a `VITE_` prefix) and redeploy. `vercel.json` sends every address except `/api/…` to `index.html`.
 
 ## Tests
 
@@ -66,9 +90,13 @@ npm run test:watch  # re-run on every save
 | `P5Button.test.js` | button vs link, variants, disabled / loading, external link attributes |
 | `P5Modal.test.js` | dialog roles, Esc / backdrop / ✕, persistent mode, Tab trap, scroll lock, focus return |
 | `P5Footer.test.js` | text, link events, back-to-top event |
+| `handleCharacters.test.js` | the server: reading, right / wrong / missing password, saving one section, refused data |
+| `editForms.test.js` | edit forms: saving unchanged data changes nothing, required fields, link checks, new ids |
+
+On Windows, open the project with a capital drive letter (`C:\...`): Vitest fails every file when the path is `c:\...`.
 
 The full list of cases with results (unit and manual) is in [docs/test-cases.md](docs/test-cases.md).
 
 ## Customization
 
-Edit `src/data/characters.js` to update names, roles, bios, `avatarUrl`, experience, education, projects, skills, certificates, and contact links for each member, then run `node scripts/seed-mockapi.mjs --replace` so the API has the same data.
+Edit `src/data/characters.js` to update names, roles, bios, `avatarUrl`, experience, education, projects, skills, certificates, and contact links for each member, then run `node scripts/seed-mockapi.mjs --replace` so the API has the same data (this discards edits made through the **?** button).
