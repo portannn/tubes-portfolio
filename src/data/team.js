@@ -3,8 +3,8 @@
  * `summary` and `focus` are placeholders: replace them with the real text.
  */
 export const TEAM = {
-  name: 'The Phantom Thieves',
+  name: '4 Abadi',
   summary:
-    'Team summary placeholder. Describe here, in two or three sentences, who we are, what we build, and how we work together.',
+    'A team of developers passionate about tinkering with software and learning new technologies.',
   focus: ['Focus area one', 'Focus area two', 'Focus area three'],
 }

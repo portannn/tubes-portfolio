@@ -227,7 +227,7 @@ onUnmounted(() => {
     </div>
 
     <div class="select-header">
-      <h1 class="select-title">SELECT YOUR CHARACTER</h1>
+      <h1 class="select-title">CHARACTER SELECT</h1>
 
       <div v-if="pendingSection" class="pending-notice">
         Selecting a character will open their

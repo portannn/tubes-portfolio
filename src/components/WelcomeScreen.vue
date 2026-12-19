@@ -228,6 +228,7 @@ onUnmounted(() => {
 .welcome-description {
   max-width: 500px;
   padding: 12px 18px;
+  font-family: var(--font-body);
   font-size: clamp(0.86rem, 1.35vw, 0.94rem);
   line-height: 1.7;
   color: rgba(245, 245, 245, 0.92);

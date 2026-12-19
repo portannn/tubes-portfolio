@@ -2,7 +2,7 @@
 /**
  * Uploads src/data/characters.js to the mockapi.io resource `characters`.
  *
- *   node scripts/seed-mockapi.mjs              (base URL from VITE_MOCKAPI_URL in .env)
+ *   node scripts/seed-mockapi.mjs              (base URL from MOCKAPI_URL in .env)
  *   node scripts/seed-mockapi.mjs <base-url>   e.g. https://<project>.mockapi.io
  *
  * The base URL is the project's address (plus its prefix such as /api/v1, if it has one).
@@ -11,6 +11,7 @@
  * Options:
  *   --dry-run   only print what would be sent (record count and size)
  *   --replace   delete the records already in the resource first
+ *               (this also throws away everything edited through the site's ? button)
  *
  * mockapi assigns its own numeric `id`, so each character's id goes into `slug`, and `order`
  * keeps the roster order. After uploading, the script reads everything back and checks that
@@ -28,21 +29,23 @@ const replace = flags.has('--replace')
 
 function readEnvUrl() {
   try {
-    const line = readFileSync(join(root, '.env'), 'utf8')
-      .split(/\r?\n/)
-      .find((l) => l.trim().startsWith('VITE_MOCKAPI_URL='))
+    const lines = readFileSync(join(root, '.env'), 'utf8').split(/\r?\n/)
+    // VITE_MOCKAPI_URL is the older name
+    const line = ['MOCKAPI_URL=', 'VITE_MOCKAPI_URL=']
+      .map((name) => lines.find((l) => l.trim().startsWith(name)))
+      .find(Boolean)
     return line ? line.split('=').slice(1).join('=').trim().replace(/^['"]|['"]$/g, '') : ''
   } catch {
     return ''
   }
 }
 
-const base = (args.find((a) => !a.startsWith('--')) || process.env.VITE_MOCKAPI_URL || readEnvUrl())
+const base = (args.find((a) => !a.startsWith('--')) || process.env.MOCKAPI_URL || process.env.VITE_MOCKAPI_URL || readEnvUrl())
   .trim()
   .replace(/\/+$/, '')
   .replace(/\/characters$/i, '')
 if (!base && !dryRun) {
-  console.error('No base URL. Pass it as an argument or set VITE_MOCKAPI_URL in .env.')
+  console.error('No base URL. Pass it as an argument or set MOCKAPI_URL in .env.')
   process.exit(1)
 }
 const endpoint = `${base}/characters`

@@ -1,5 +1,6 @@
 <script setup>
-import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { ref, useId } from 'vue'
+import { useDialog } from '../../composables/useDialog'
 import { playSfx } from '../../composables/useSfx'
 import P5Button from './P5Button.vue'
 
@@ -37,10 +38,6 @@ const uid = useId()
 const titleId = `${uid}-title`
 const descId = `${uid}-desc`
 const panelRef = ref(null)
-let opener = null
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 function close() {
   emit('update:modelValue', false)
@@ -51,93 +48,19 @@ function requestClose() {
   if (!props.persistent) close()
 }
 
-function focusables() {
-  return [...(panelRef.value?.querySelectorAll(FOCUSABLE) ?? [])].filter((el) => {
-    const style = getComputedStyle(el)
-    return style.display !== 'none' && style.visibility !== 'hidden'
-  })
-}
-
-function onKeydown(event) {
-  if (event.key === 'Escape') {
-    if (props.persistent) return
-    event.stopPropagation()
-    close()
-    return
-  }
-  if (event.key !== 'Tab') return
-  const items = focusables()
-  if (!items.length) {
-    event.preventDefault()
-    panelRef.value?.focus()
-    return
-  }
-  const first = items[0]
-  const last = items[items.length - 1]
-  const active = document.activeElement
-  if (event.shiftKey && (active === first || active === panelRef.value)) {
-    event.preventDefault()
-    last.focus()
-  } else if (!event.shiftKey && active === last) {
-    event.preventDefault()
-    first.focus()
-  }
-}
-
-// ---- page scroll lock (shared by stacked dialogs) --------------------------------------
-let lockCount = 0
-let savedOverflow = ''
-let savedPadding = ''
-function lockScroll() {
-  if (lockCount++ > 0) return
-  const body = document.body
-  savedOverflow = body.style.overflow
-  savedPadding = body.style.paddingRight
-  const bar = window.innerWidth - document.documentElement.clientWidth
-  body.style.overflow = 'hidden'
-  if (bar > 0) body.style.paddingRight = `${bar}px` // keep the layout from jumping
-}
-function unlockScroll() {
-  if (lockCount === 0 || --lockCount > 0) return
-  document.body.style.overflow = savedOverflow
-  document.body.style.paddingRight = savedPadding
-}
-
-let locked = false
-watch(
-  () => props.modelValue,
-  async (open) => {
-    if (open) {
-      opener = document.activeElement
-      if (!locked) {
-        lockScroll()
-        locked = true
-      }
-      playSfx('confirm')
-      await nextTick()
-      // first field or button inside the body; fall back to the panel itself
-      const target =
-        panelRef.value?.querySelector('[data-autofocus]') ??
-        panelRef.value?.querySelector('.modal-body :is(input, textarea, select, a[href], button)') ??
-        panelRef.value?.querySelector('.modal-footer :is(button, a[href])') ??
-        panelRef.value
-      target?.focus({ preventScroll: true })
-      emit('opened')
-    } else {
-      if (locked) {
-        unlockScroll()
-        locked = false
-      }
-      playSfx('back')
-      if (opener instanceof HTMLElement && document.contains(opener)) opener.focus({ preventScroll: true })
-      opener = null
-    }
-  },
-  { immediate: true }
-)
-
-onBeforeUnmount(() => {
-  if (locked) unlockScroll()
+const { onKeydown } = useDialog({
+  isOpen: () => props.modelValue,
+  panel: panelRef,
+  close,
+  persistent: () => props.persistent,
+  // the first field or button inside the body, else in the footer
+  firstFocus: (panel) =>
+    panel.querySelector('[data-autofocus]') ??
+    panel.querySelector('.modal-body :is(input, textarea, select, a[href], button)') ??
+    panel.querySelector('.modal-footer :is(button, a[href])'),
+  onOpen: () => playSfx('confirm'),
+  onClose: () => playSfx('back'),
+  onFocused: () => emit('opened'),
 })
 </script>
 
@@ -145,7 +68,8 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <Transition name="p5-modal">
       <div v-if="modelValue" class="p5-modal" @keydown="onKeydown">
-        <div class="p5-modal__backdrop" @click="requestClose"></div>
+        <!-- mousedown.prevent: a click here must not take focus out of the dialog -->
+        <div class="p5-modal__backdrop" @mousedown.prevent @click="requestClose"></div>
         <div
           ref="panelRef"
           class="p5-modal__panel"

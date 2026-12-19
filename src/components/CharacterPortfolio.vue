@@ -3,6 +3,9 @@ import P5Button from './ui/P5Button.vue'
 import P5Modal from './ui/P5Modal.vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import CertificatePreview from './CertificatePreview.vue'
+import EditActions from './edit/EditActions.vue'
+import PortfolioEditor from './edit/PortfolioEditor.vue'
+import { useEditMode } from '../composables/useEditMode'
 import ProjectCard from './ProjectCard.vue'
 import { ransomWords } from '../utils/ransom'
 
@@ -70,7 +73,11 @@ let fitObserver = null
 
 const initials = computed(() => props.character.name.slice(0, 2).toUpperCase())
 const photoFailed = ref(false)
-const hasProjects = computed(() => Boolean(props.character.projects?.length))
+const { editing } = useEditMode()
+const editorRef = ref(null)
+
+// in edit mode the section stays, so a first project can be added
+const hasProjects = computed(() => editing.value || Boolean(props.character.projects?.length))
 const hasCertificates = computed(() => Boolean(props.character.certificates?.length))
 
 const sectionNumbers = computed(() => {
@@ -86,6 +93,11 @@ const sectionNumbers = computed(() => {
   nums.contact = pad(n++)
   return nums
 })
+
+const SKILL_KINDS = [
+  { key: 'hard', title: 'Hard Skills', tag: 'p5-tag--solid' },
+  { key: 'soft', title: 'Soft Skills', tag: '' },
+]
 
 // ---- contact form --------------------------------------------------------------
 const form = reactive({
@@ -169,6 +181,12 @@ watch(
     emit('activeSectionChange', 'about')
   }
 )
+
+// the projects section can appear or disappear while editing: watch the new set of sections
+watch(hasProjects, async () => {
+  await nextTick()
+  setupObserver()
+})
 
 onUnmounted(() => {
   fitObserver?.disconnect()
@@ -273,6 +291,7 @@ defineExpose({ scrollToSection })
         <span class="p5-heading__num">{{ sectionNumbers.experience }}</span>
         <h2 class="p5-heading__title">Experience</h2>
       </div>
+      <P5Button v-if="editing" class="add-btn" @click="editorRef.add('experience')">+ Add experience</P5Button>
       <div class="timeline-list">
         <article v-for="(exp, idx) in character.experience" :key="idx" class="p5-panel">
           <div class="timeline-header">
@@ -295,6 +314,12 @@ defineExpose({ scrollToSection })
               <span class="detail-arrow" aria-hidden="true">►</span>
             </P5Button>
           </div>
+          <EditActions
+            v-if="editing"
+            :label="exp.title"
+            @edit="editorRef.edit('experience', idx)"
+            @remove="editorRef.remove('experience', idx)"
+          />
         </article>
       </div>
     </section>
@@ -305,6 +330,7 @@ defineExpose({ scrollToSection })
         <span class="p5-heading__num">{{ sectionNumbers.education }}</span>
         <h2 class="p5-heading__title">Education</h2>
       </div>
+      <P5Button v-if="editing" class="add-btn" @click="editorRef.add('education')">+ Add education</P5Button>
       <div class="timeline-list">
         <article v-for="(edu, idx) in character.education" :key="idx" class="p5-panel">
           <div class="timeline-header">
@@ -318,6 +344,12 @@ defineExpose({ scrollToSection })
             </div>
           </div>
           <p class="card-desc">{{ edu.highlights }}</p>
+          <EditActions
+            v-if="editing"
+            :label="edu.degree"
+            @edit="editorRef.edit('education', idx)"
+            @remove="editorRef.remove('education', idx)"
+          />
         </article>
       </div>
     </section>
@@ -328,13 +360,17 @@ defineExpose({ scrollToSection })
         <span class="p5-heading__num">{{ sectionNumbers.projects }}</span>
         <h2 class="p5-heading__title">Projects</h2>
       </div>
+      <P5Button v-if="editing" class="add-btn" @click="editorRef.add('projects')">+ Add project</P5Button>
       <div class="two-column">
-        <ProjectCard
-          v-for="(project, idx) in character.projects"
-          :key="project.title"
-          :project="project"
-          @open="emit('openDetail', { kind: 'project', index: idx })"
-        />
+        <div v-for="(project, idx) in character.projects" :key="project.id || project.title" class="project-cell">
+          <ProjectCard :project="project" @open="emit('openDetail', { kind: 'project', index: idx })" />
+          <EditActions
+            v-if="editing"
+            :label="project.title"
+            @edit="editorRef.edit('projects', idx)"
+            @remove="editorRef.remove('projects', idx)"
+          />
+        </div>
       </div>
     </section>
 
@@ -344,31 +380,28 @@ defineExpose({ scrollToSection })
         <span class="p5-heading__num">{{ sectionNumbers.skills }}</span>
         <h2 class="p5-heading__title">Skills</h2>
       </div>
-      <div v-if="character.skillGroups" class="two-column">
-        <div class="p5-panel">
-          <h3 class="skill-group-heading">Hard Skills</h3>
+      <div v-if="character.skillGroups || editing" class="two-column">
+        <div v-for="kind in SKILL_KINDS" :key="kind.key" class="p5-panel">
+          <h3 class="skill-group-heading">{{ kind.title }}</h3>
           <div class="skill-category-list">
-            <div v-for="group in character.skillGroups.hard" :key="group.category">
+            <div v-for="(group, idx) in character.skillGroups?.[kind.key]" :key="group.category">
               <p class="skill-category-title">{{ group.category }}</p>
               <div class="skill-grid">
-                <span v-for="item in group.items" :key="item" class="p5-tag p5-tag--solid">
+                <span v-for="item in group.items" :key="item" class="p5-tag" :class="kind.tag">
                   {{ item }}
                 </span>
               </div>
+              <EditActions
+                v-if="editing"
+                :label="group.category"
+                @edit="editorRef.edit(`skills.${kind.key}`, idx)"
+                @remove="editorRef.remove(`skills.${kind.key}`, idx)"
+              />
             </div>
           </div>
-        </div>
-
-        <div class="p5-panel">
-          <h3 class="skill-group-heading">Soft Skills</h3>
-          <div class="skill-category-list">
-            <div v-for="group in character.skillGroups.soft" :key="group.category">
-              <p class="skill-category-title">{{ group.category }}</p>
-              <div class="skill-grid">
-                <span v-for="item in group.items" :key="item" class="p5-tag">{{ item }}</span>
-              </div>
-            </div>
-          </div>
+          <P5Button v-if="editing" class="add-btn add-group" @click="editorRef.add(`skills.${kind.key}`)">
+            + Add group
+          </P5Button>
         </div>
       </div>
 
@@ -430,6 +463,9 @@ defineExpose({ scrollToSection })
             Reach out to {{ character.name }} for collaborations, team inquiries, or project
             discussions.
           </p>
+          <P5Button v-if="editing" size="sm" class="add-btn" @click="editorRef.edit('contact')">
+            ✎ Edit contact
+          </P5Button>
           <div class="contact-links">
             <P5Button :href="`mailto:${character.contact.email}`" class="contact-link email">
               {{ character.contact.email }}
@@ -478,6 +514,8 @@ defineExpose({ scrollToSection })
         </form>
       </div>
     </section>
+
+    <PortfolioEditor ref="editorRef" :character="character" />
 
     <P5Modal v-model="sentOpen" title="Message prepared">
       <p>
@@ -534,6 +572,25 @@ defineExpose({ scrollToSection })
 .section-block {
   scroll-margin-top: 96px;
   margin-bottom: 76px;
+}
+
+/* ---- edit mode ----------------------------------------------------------- */
+.add-btn {
+  margin-bottom: 18px;
+}
+
+.add-group {
+  margin: 18px 0 0;
+}
+
+.project-cell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.project-cell > :first-child {
+  flex: 1;
 }
 
 /* ---- hero ---------------------------------------------------------------- */

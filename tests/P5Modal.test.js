@@ -1,7 +1,10 @@
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
-import { nextTick } from 'vue'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { h, nextTick } from 'vue'
 import P5Modal from '../src/components/ui/P5Modal.vue'
+import { playSfx } from '../src/composables/useSfx'
+
+vi.mock('../src/composables/useSfx', () => ({ playSfx: vi.fn() }))
 
 let wrapper
 const open = (props = {}, slots = {}) => {
@@ -106,5 +109,31 @@ describe('P5Modal', () => {
     await nextTick()
     expect(document.body.style.overflow).toBe('')
     expect(document.activeElement).toBe(opener)
+  })
+
+  it('makes no sound until it opens', async () => {
+    open({ modelValue: false })
+    await nextTick()
+    expect(playSfx).not.toHaveBeenCalled()
+    await wrapper.setProps({ modelValue: true })
+    expect(playSfx).toHaveBeenLastCalledWith('confirm')
+    await wrapper.setProps({ modelValue: false })
+    expect(playSfx).toHaveBeenLastCalledWith('back')
+  })
+
+  it('releases the page when one dialog has handed over to another', async () => {
+    wrapper = mount(
+      {
+        props: ['shown'],
+        render() {
+          return ['second', 'first'].map((name) => h(P5Modal, { key: name, modelValue: this.shown === name, title: name }))
+        },
+      },
+      { props: { shown: 'first' }, attachTo: document.body }
+    )
+    await wrapper.setProps({ shown: 'second' })
+    expect(document.body.style.overflow).toBe('hidden')
+    await wrapper.setProps({ shown: '' })
+    expect(document.body.style.overflow).toBe('')
   })
 })

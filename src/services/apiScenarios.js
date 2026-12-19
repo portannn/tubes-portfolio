@@ -1,4 +1,4 @@
-import { API_BASE, CHARACTERS_ENDPOINT } from './charactersApi'
+import { CHARACTERS_ENDPOINT } from './charactersApi'
 
 /**
  * Test modes for the team-data request, chosen with ?api=<name> in the address bar, e.g.
@@ -14,7 +14,7 @@ export const API_SCENARIOS = {
   },
   error: {
     label: 'Server error (resource that does not exist → 404)',
-    url: () => (API_BASE ? `${API_BASE}/characters-missing` : ''),
+    url: () => `${CHARACTERS_ENDPOINT}-missing`,
   },
   offline: {
     label: 'No connection (unreachable host)',

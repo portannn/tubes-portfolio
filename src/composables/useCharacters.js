@@ -62,6 +62,11 @@ async function useOfflineCopy() {
   status.value = 'ready'
 }
 
+/** Puts a just-saved member in place of the old copy. */
+function replaceCharacter(updated) {
+  characters.value = characters.value.map((c) => (c.id === updated.id ? updated : c))
+}
+
 const byId = computed(() => new Map(characters.value.map((c) => [c.id, c])))
 
 function findCharacter(id) {
@@ -81,5 +86,6 @@ export function useCharacters() {
     load,
     useOfflineCopy,
     findCharacter,
+    replaceCharacter,
   }
 }
