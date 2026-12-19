@@ -35,9 +35,10 @@ export function useEditMode() {
   const available = computed(() => source.value === 'api')
   const editing = computed(() => available.value && Boolean(password.value))
 
-  async function unlock(value) {
+  /** `wanted()` is asked once the server agrees: false if the visitor has cancelled meanwhile. */
+  async function unlock(value, wanted = () => true) {
     await checkEditPassword(value)
-    remember(value)
+    if (wanted()) remember(value)
   }
 
   function lock() {

@@ -3,6 +3,7 @@ import { computed, onUnmounted, ref, useId, watch } from 'vue'
 import { useEditMode } from '../../composables/useEditMode'
 import { blankItem, FORMS, makeId } from '../../utils/editForms'
 import P5Button from '../ui/P5Button.vue'
+import P5Dialogue from '../ui/P5Dialogue.vue'
 import P5Modal from '../ui/P5Modal.vue'
 import EditorDialog from './EditorDialog.vue'
 
@@ -24,29 +25,48 @@ const notice = ref('')
 let noticeTimer = null
 
 // ---- password ------------------------------------------------------------------
+const QUESTION = "What's the password?"
+const MARKED_LETTER = { triztan: 2, fahmi: 3 } // the black tile on the name tag; others: the first
+
 const promptOpen = ref(false)
 const password = ref('')
+const refusal = ref('') // why the last password was not accepted
+const checking = ref(false)
 const passwordId = useId()
+let attempt = 0
 
-function openPrompt() {
+function openPrompt(reason = '') {
   password.value = ''
-  error.value = ''
+  refusal.value = reason
   promptOpen.value = true
 }
 
+function cancelPrompt() {
+  attempt++ // an answer that is still on its way no longer counts
+  checking.value = false
+}
+
 async function submitPassword() {
-  if (busy.value || !password.value) return
-  busy.value = true
-  error.value = ''
+  if (checking.value || !password.value) return
+  const mine = ++attempt
+  const wanted = () => mine === attempt
+  checking.value = true
   try {
-    await unlock(password.value)
-    promptOpen.value = false
+    await unlock(password.value, wanted)
+    if (wanted()) promptOpen.value = false
   } catch (cause) {
-    error.value = cause.message
+    if (!wanted()) return
+    refusal.value = cause.message
     password.value = ''
   } finally {
-    busy.value = false
+    if (wanted()) checking.value = false
   }
+}
+
+// the picture and the lettering of the dialogue, fetched as soon as someone reaches for the button
+function prepare() {
+  new Image().src = props.character.cardFrontUrl ?? ''
+  document.fonts?.load("900 1em 'Ysabeau'").catch(() => {})
 }
 
 // ---- add / edit / delete ---------------------------------------------------------
@@ -107,8 +127,7 @@ async function commit(changes, message) {
     if (cause.status === 401) {
       formOpen.value = false
       deleteOpen.value = false
-      openPrompt()
-      error.value = cause.message
+      openPrompt(cause.message)
     }
   } finally {
     busy.value = false
@@ -140,6 +159,7 @@ watch(
   () => props.character.id,
   () => {
     promptOpen.value = false
+    cancelPrompt()
     formOpen.value = false
     deleteOpen.value = false
     target.value = null
@@ -159,30 +179,47 @@ defineExpose({ add, edit, remove })
         <span class="edit-label">Edit mode</span>
         <button type="button" class="edit-exit" @click="lock">Exit</button>
       </div>
-      <button v-else type="button" class="secret-btn" aria-label="Secret door" @click="openPrompt">?</button>
+      <button
+        v-else
+        type="button"
+        class="secret-btn"
+        aria-label="Secret door"
+        @pointerenter="prepare"
+        @focus="prepare"
+        @click="openPrompt()"
+      >
+        ?
+      </button>
     </div>
   </Teleport>
 
-  <P5Modal v-model="promptOpen" title="What's the password?">
-    <form :id="`${passwordId}-form`" class="password-form" @submit.prevent="submitPassword">
+  <P5Dialogue
+    v-model="promptOpen"
+    :speaker="character.name"
+    :mark="MARKED_LETTER[character.id] ?? 0"
+    :portrait="character.cardFrontUrl"
+    :line="refusal || QUESTION"
+    :busy="checking"
+    :error="Boolean(refusal) && !checking"
+    :next-form="`${passwordId}-form`"
+    next-label="Enter"
+    cancel-label="Never mind"
+    @close="cancelPrompt"
+  >
+    <form :id="`${passwordId}-form`" @submit.prevent="submitPassword">
       <label :for="passwordId" class="sr-only">Password</label>
       <input
         :id="passwordId"
         v-model="password"
         type="password"
         autocomplete="off"
-        placeholder="…"
+        enterkeyhint="go"
+        :readonly="checking"
+        :aria-invalid="Boolean(refusal)"
         data-autofocus
       />
-      <p v-if="error" class="password-error" role="alert">{{ error }}</p>
     </form>
-    <template #footer="{ close }">
-      <P5Button variant="ink" @click="close">Never mind</P5Button>
-      <P5Button type="submit" :form="`${passwordId}-form`" :loading="busy">
-        {{ busy ? 'Checking…' : 'Enter' }}
-      </P5Button>
-    </template>
-  </P5Modal>
+  </P5Dialogue>
 
   <EditorDialog
     v-model="formOpen"
@@ -198,7 +235,7 @@ defineExpose({ add, edit, remove })
     <p v-if="form">
       “{{ form.name(item) }}” will be removed from {{ character.name }}'s portfolio. This cannot be undone.
     </p>
-    <p v-if="error" class="password-error" role="alert">{{ error }}</p>
+    <p v-if="error" class="delete-error" role="alert">{{ error }}</p>
     <template #footer="{ close }">
       <P5Button variant="ink" @click="close">Cancel</P5Button>
       <P5Button :loading="busy" @click="confirmDelete">{{ busy ? 'Deleting…' : 'Delete' }}</P5Button>
@@ -283,21 +320,7 @@ defineExpose({ add, edit, remove })
   white-space: nowrap;
 }
 
-.password-form input {
-  width: 100%;
-  padding: 10px 12px;
-  font: inherit;
-  color: var(--ink);
-  background: var(--paper);
-  border: 2px solid var(--paper);
-}
-
-.password-form input:focus {
-  outline: 3px solid var(--red);
-  outline-offset: 2px;
-}
-
-.password-error {
+.delete-error {
   margin: 10px 0 0;
   padding: 6px 12px;
   color: var(--red-on);

@@ -111,7 +111,8 @@ async function write({ method, url, password, body, fetchImpl }) {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
   } catch {
-    throw new ApiError('network', 'Could not reach the server. Nothing may have been saved.')
+    const hint = body ? 'Nothing may have been saved.' : 'Try again in a moment.'
+    throw new ApiError('network', `Could not reach the server. ${hint}`)
   }
   const data = await response.json().catch(() => null)
   if (!response.ok) {

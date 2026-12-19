@@ -446,7 +446,7 @@ const viewEvents = computed(() => {
       <P5Footer
         v-if="showFooter"
         :team-name="TEAM.name"
-        tagline="UI Lanjut · Team Portfolio Website"
+        tagline="Handle with care."
         :links="footerLinks"
         @navigate="handleFooterNavigate"
         @top="scrollToTop"
