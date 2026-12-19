@@ -17,20 +17,14 @@ const {
   volume,
   isMuted,
   effectiveVolume,
-  playbackMode,
-  activeSourceLabel,
-  customFiles,
-  serverAudioMap,
   togglePlay,
   selectTrack,
   nextTrack,
   prevTrack,
   toggleMute,
-  attachLocalFile,
 } = useBgmPlayer()
 
 const panelRef = ref(null)
-const fileInputRef = ref(null)
 const isPanelOpen = ref(false)
 const supportsPopover = ref(true)
 const liveStatus = ref('')
@@ -105,27 +99,6 @@ function handleVolumeInput(event) {
     toggleMute()
   }
 }
-
-function openFilePicker() {
-  fileInputRef.value?.click()
-}
-
-function onFileChange(event) {
-  const file = event.target.files?.[0]
-  if (file) {
-    attachLocalFile(file)
-    liveStatus.value = `Loaded custom audio for ${currentTrack.value.title}`
-  }
-  event.target.value = ''
-}
-
-function trackModeBadge(track) {
-  if (customFiles.value[track.id]) return 'LOCAL'
-  if (serverAudioMap.value[track.id] || (track.id === currentTrack.value.id && playbackMode.value === 'mp3')) {
-    return 'MP3'
-  }
-  return 'SYNTH'
-}
 </script>
 
 <template>
@@ -160,7 +133,6 @@ function trackModeBadge(track) {
     >
       <header class="panel-header">
         <span class="panel-badge">PHANTOM RADIO</span>
-        <span class="panel-source">{{ activeSourceLabel }}</span>
         <button type="button" class="panel-close" aria-label="Close music player" @click="closePanel">
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2" fill="none" />
@@ -225,6 +197,7 @@ function trackModeBadge(track) {
           max="1"
           step="0.01"
           :value="effectiveVolume"
+          :style="{ '--fill': `${volumePercent}%` }"
           @input="handleVolumeInput"
         />
         <span class="volume-pct">{{ volumePercent }}%</span>
@@ -241,26 +214,9 @@ function trackModeBadge(track) {
           >
             <span class="track-num">{{ track.code }}</span>
             <span class="track-name">{{ track.title }}</span>
-            <span class="track-badge">{{ trackModeBadge(track) }}</span>
           </button>
         </li>
       </ul>
-
-      <p v-if="playbackMode === 'synth'" class="panel-hint">
-        Memutar Synth Preview bawaan. Taruh file <code>.mp3</code> di <code>public/audio/</code> atau muat file lokal.
-      </p>
-
-      <input
-        ref="fileInputRef"
-        type="file"
-        accept="audio/*"
-        class="visually-hidden"
-        tabindex="-1"
-        @change="onFileChange"
-      />
-      <button type="button" class="load-file-btn" @click="openFilePicker">
-        + Load MP3 for "{{ currentTrack.title }}"
-      </button>
     </div>
   </aside>
 </template>
@@ -354,12 +310,17 @@ function trackModeBadge(track) {
   width: min(330px, calc(100vw - 24px));
   max-height: calc(100vh - 94px);
   max-height: calc(100dvh - 94px);
+  overflow-x: hidden;
   overflow-y: auto;
-  padding: 14px;
-  background: var(--ink);
+  padding: 14px 16px 16px;
   color: var(--paper);
-  border: 2px solid var(--paper);
-  box-shadow: 6px 6px 0 var(--red);
+  /* halftone, then a slanted accent band with a white edge behind the title */
+  background:
+    radial-gradient(circle, rgba(15, 15, 15, 0.3) 1.6px, transparent 2.1px) 0 0 / 8px 8px,
+    linear-gradient(174deg, var(--red) 0 66px, var(--paper) 66px 70px, transparent 70px),
+    var(--ink);
+  border: 3px solid var(--paper);
+  box-shadow: 8px 8px 0 var(--red);
 }
 
 @supports not selector(:popover-open) {
@@ -371,8 +332,8 @@ function trackModeBadge(track) {
 .bgm-panel[popover]:is(:popover-open, .is-open-fallback) {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  animation: panelIn 240ms var(--ease);
+  gap: 16px;
+  animation: panelIn 280ms var(--ease);
 }
 
 /* keep the flex children at their natural height when the panel has to scroll */
@@ -383,34 +344,30 @@ function trackModeBadge(track) {
 .panel-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
 }
 
 .panel-badge {
   font-family: var(--font-p5);
-  font-size: 0.95rem;
-  letter-spacing: 0.08em;
-  padding: 2px 10px;
-  color: var(--red-on, var(--paper));
-  background: var(--red);
-  transform: skewX(-10deg);
-}
-
-.panel-source {
-  font-size: 0.62rem;
-  font-weight: 700;
+  font-size: 1.15rem;
   letter-spacing: 0.1em;
-  padding: 2px 6px;
-  border: 1px solid rgba(245, 245, 245, 0.35);
+  padding: 2px 14px;
+  color: var(--paper);
+  background: var(--ink);
+  box-shadow: 4px 4px 0 var(--paper);
+  transform: skewX(-10deg) rotate(-3deg);
 }
 
 .panel-close {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-left: auto;
+  width: 30px;
+  height: 30px;
   color: var(--paper);
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  transform: rotate(6deg);
+  transition: transform 180ms var(--ease);
 }
 
 .panel-close svg {
@@ -419,8 +376,9 @@ function trackModeBadge(track) {
 }
 
 .panel-close:hover {
-  background: var(--paper);
   color: var(--ink);
+  background: var(--paper);
+  transform: rotate(-8deg) scale(1.1);
 }
 
 /* now playing */
@@ -428,18 +386,23 @@ function trackModeBadge(track) {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px;
-  background: var(--paper);
+  padding: 14px 14px 16px;
   color: var(--ink);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  background:
+    radial-gradient(circle, rgba(15, 15, 15, 0.13) 1.6px, transparent 2.1px) 0 0 / 7px 7px,
+    var(--paper);
+  clip-path: polygon(0 8px, 100% 0, calc(100% - 8px) 100%, 7px calc(100% - 5px));
 }
 
 .now-code {
+  padding: 8px 8px 6px;
   font-family: var(--font-p5);
-  font-size: 1.9rem;
+  font-size: 1.7rem;
   line-height: 1;
-  color: var(--red-on-paper, var(--red));
-  transform: skewX(-10deg);
+  color: var(--red-on, var(--paper));
+  background: var(--red);
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: rotate(-7deg);
 }
 
 .now-text {
@@ -449,15 +412,16 @@ function trackModeBadge(track) {
 
 .now-title {
   font-family: var(--font-p5);
-  font-size: 1.05rem;
+  font-size: 1.2rem;
   line-height: 1.2;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .now-meta {
   font-size: 0.68rem;
   line-height: 1.5;
-  color: #4a4a4a;
+  color: #333;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -468,14 +432,13 @@ function trackModeBadge(track) {
   display: flex;
   align-items: flex-end;
   gap: 2px;
-  height: 22px;
-  margin-right: 6px;
+  height: 26px;
 }
 
 .eq i {
-  width: 3px;
+  width: 4px;
   height: 100%;
-  background: var(--red);
+  background: var(--ink);
   transform-origin: bottom;
   transform: scaleY(0.2);
 }
@@ -499,9 +462,9 @@ function trackModeBadge(track) {
 /* transport */
 .transport {
   display: flex;
-  justify-content: center;
-  align-items: stretch;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px;
 }
 
 .skip-btn,
@@ -510,15 +473,20 @@ function trackModeBadge(track) {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
   color: var(--paper);
   border: 2px solid var(--paper);
-  transform: skewX(-8deg);
-  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  transition:
+    transform 160ms var(--ease),
+    background-color 160ms var(--ease),
+    color 160ms var(--ease);
 }
 
 .skip-btn {
-  width: 52px;
+  width: 48px;
+  height: 40px;
+  background: var(--ink);
+  box-shadow: 3px 3px 0 var(--red);
+  transform: skewX(-12deg);
 }
 
 .skip-btn svg,
@@ -529,17 +497,29 @@ function trackModeBadge(track) {
 
 .play-btn {
   flex: 1 1 auto;
+  min-height: 48px;
   font-family: var(--font-p5);
-  font-size: 1.05rem;
-  letter-spacing: 0.1em;
+  font-size: 1.2rem;
+  letter-spacing: 0.14em;
   color: var(--red-on, var(--paper));
   background: var(--red);
+  box-shadow: 4px 4px 0 var(--paper);
+  transform: skewX(-12deg) rotate(-2deg);
 }
 
 .skip-btn:hover,
 .play-btn:hover {
-  background: var(--paper);
   color: var(--ink);
+  background: var(--paper);
+}
+
+.skip-btn:hover {
+  transform: skewX(-12deg) scale(1.08);
+}
+
+.play-btn:hover {
+  box-shadow: 4px 4px 0 var(--red);
+  transform: skewX(-12deg) rotate(1deg) scale(1.03);
 }
 
 /* volume */
@@ -553,134 +533,137 @@ function trackModeBadge(track) {
   min-width: 56px;
   min-height: 28px;
   font-family: var(--font-p5);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   letter-spacing: 0.08em;
-  color: var(--paper);
-  border: 1.5px solid rgba(245, 245, 245, 0.4);
+  color: var(--ink);
+  background: var(--paper);
+  transform: skewX(-12deg);
 }
 
 .mute-btn:hover,
 .mute-btn[aria-pressed='true'] {
-  background: var(--paper);
-  color: var(--ink);
+  color: var(--red-on, var(--paper));
+  background: var(--red);
 }
 
 .volume-slider {
   flex: 1 1 auto;
   min-width: 0;
-  min-block-size: 28px;
-  accent-color: var(--red);
-  color-scheme: dark;
+  height: 28px;
+  appearance: none;
+  background: transparent;
   cursor: pointer;
+}
+
+.volume-slider::-webkit-slider-runnable-track {
+  height: 10px;
+  background: linear-gradient(90deg, var(--red) var(--fill), #3a3a3a var(--fill));
+}
+
+.volume-slider::-moz-range-track {
+  height: 10px;
+  background: linear-gradient(90deg, var(--red) var(--fill), #3a3a3a var(--fill));
+}
+
+.volume-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 22px;
+  margin-top: -6px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  transform: skewX(-14deg);
+}
+
+.volume-slider::-moz-range-thumb {
+  width: 10px;
+  height: 18px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  transform: skewX(-14deg);
 }
 
 .volume-pct {
   width: 36px;
   text-align: right;
-  font-size: 0.72rem;
+  font-family: var(--font-p5);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
-  color: rgba(245, 245, 245, 0.82);
 }
 
 /* track list */
 .track-list {
   list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   max-height: 190px;
   overflow-y: auto;
-  border-top: 1px solid rgba(245, 245, 245, 0.18);
-  border-bottom: 1px solid rgba(245, 245, 245, 0.18);
-  padding: 4px 0;
+  padding: 2px 8px;
 }
 
 .track-btn {
   width: 100%;
-  min-block-size: 36px;
+  min-block-size: 40px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px 8px;
+  gap: 12px;
+  padding: 6px 12px;
   text-align: left;
   color: var(--paper);
-  border-left: 3px solid transparent;
-  transition: background-color 160ms var(--ease);
+  background: #1f1f1f;
+  transform: skewX(-10deg);
+  transition:
+    transform 160ms var(--ease),
+    background-color 160ms var(--ease);
 }
 
 .track-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: #333;
+  transform: skewX(-10deg) translateX(3px);
 }
 
 .track-btn.is-current {
-  background: rgba(var(--red-rgb, 230, 0, 18), 0.22);
-  border-left-color: var(--red);
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: -5px 0 0 var(--red);
 }
 
 .track-num {
   flex: none;
   width: 20px;
   font-family: var(--font-p5);
-  font-size: 0.85rem;
-  color: rgba(245, 245, 245, 0.6);
+  font-size: 0.9rem;
+  opacity: 0.65;
 }
 
 .track-btn.is-current .track-num {
-  color: var(--paper);
+  opacity: 1;
 }
 
 .track-name {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-family: var(--font-p5);
+  font-size: 0.92rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.track-badge {
-  flex: none;
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: rgba(245, 245, 245, 0.6);
-}
-
-.panel-hint {
-  font-size: 0.72rem;
-  line-height: 1.45;
-  color: rgba(245, 245, 245, 0.82);
-  padding: 7px 9px;
-  background: rgba(var(--red-rgb, 230, 0, 18), 0.14);
-  border-left: 3px solid var(--red);
-}
-
-.panel-hint code {
-  font-size: 0.68rem;
-  padding: 1px 4px;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.load-file-btn {
-  width: 100%;
-  min-block-size: 32px;
-  padding: 5px 10px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: rgba(245, 245, 245, 0.85);
-  border: 1px dashed rgba(245, 245, 245, 0.35);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
-}
-
-.load-file-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: var(--paper);
 }
 
 .bgm-panel :where(button, input):focus-visible {
   outline: 3px dashed var(--paper);
   outline-offset: 2px;
+}
+
+/* inside the scrolling list an outer outline would be cut off */
+.bgm-panel .track-btn:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: -4px;
 }
 
 @keyframes noteRock {
@@ -770,7 +753,7 @@ function trackModeBadge(track) {
   .skip-btn,
   .play-btn,
   .track-btn,
-  .load-file-btn {
+  .panel-close {
     transition: none;
   }
 }
