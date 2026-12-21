@@ -4,6 +4,9 @@ defineProps({
   thin: { type: Boolean, default: true },
   // Reading screens (portfolio, detail): the red panel narrows to give the text room.
   page: { type: Boolean, default: false },
+  // Title screen: the red panel slides away and the city stands in the dark, so the text on the
+  // left sits on plain ink.
+  night: { type: Boolean, default: false },
 })
 
 /**
@@ -14,7 +17,12 @@ defineProps({
 </script>
 
 <template>
-  <div class="p5-bg" :class="{ 'is-thin-off': !thin, 'is-page': page }" aria-hidden="true">
+  <div
+    class="p5-bg"
+    :class="{ 'is-thin-off': !thin, 'is-page': page, 'is-night': night }"
+    aria-hidden="true"
+  >
+    <div class="night-city"></div>
     <div class="panel-red">
       <div class="panel-red__city"></div>
       <div class="panel-red__dots"></div>
@@ -135,6 +143,30 @@ defineProps({
   opacity: 0.34;
 }
 
+/* the same ink drawing on deep red instead of bright red, fading into the dark */
+.night-city {
+  --fade: radial-gradient(100% 100% at 0 100%, #000 42%, transparent);
+
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 56%;
+  background: #4d0008 url('/bg/comic-city.jpg') left bottom / cover no-repeat;
+  background-blend-mode: multiply;
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+  opacity: 0;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.is-night .night-city {
+  opacity: 1;
+}
+
+.p5-bg.is-night {
+  --top-x: -2%;
+  --bottom-x: -27%;
+}
+
 @media (max-width: 600px) {
   .p5-bg {
     --top-x: 56%;
@@ -148,6 +180,10 @@ defineProps({
 
   .panel-red__city {
     background-size: auto 88%;
+  }
+
+  .night-city {
+    width: 100%;
   }
 
   .panel-red__dots {

@@ -13,9 +13,9 @@ import ShardsGrid from './welcome/ShardsGrid.vue'
 const emit = defineEmits(['enter', 'openProject', 'showAll', 'reading'])
 
 // ---- team grid layout ---------------------------------------------------------
-// 'shards'  = four irregular glass-shard panels around a shattered red centre
-// 'columns' = four slanted full-height columns drawn on the background (default)
-// Switch by changing DEFAULT_LAYOUT, passing the `layout` prop, or opening the site with ?layout=shards
+// 'shards'  = a cracked red wall with a member behind each of its four holes (default)
+// 'columns' = four slanted full-height columns drawn on the background
+// Switch by changing DEFAULT_LAYOUT, passing the `layout` prop, or opening the site with ?layout=columns
 const { characters } = useCharacters()
 
 const DEFAULT_LAYOUT = 'shards'
@@ -23,6 +23,8 @@ const LAYOUTS = { shards: ShardsGrid, columns: ColumnsGrid }
 
 const props = defineProps({
   layout: { type: String, default: '' },
+  // false while something covers the screen (the intro): the entrance waits for it
+  ready: { type: Boolean, default: true },
 })
 
 const queryLayout =
@@ -89,7 +91,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="rootRef" class="welcome-screen">
+  <div ref="rootRef" class="welcome-screen" :class="{ 'is-waiting': !ready }">
     <section class="welcome-section" aria-label="Welcome screen">
       <div class="welcome-content">
 
@@ -138,6 +140,14 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+/* every animation holds its first frame until the screen can be seen */
+.is-waiting,
+.is-waiting :deep(*),
+.is-waiting :deep(*)::before,
+.is-waiting :deep(*)::after {
+  animation-play-state: paused !important;
+}
+
 .welcome-section {
   --red: #e60012;
   --ink: #0f0f0f;
@@ -149,8 +159,7 @@ onUnmounted(() => {
   z-index: 10;
   min-height: 100vh;
   overflow-x: clip; /* the columns run off the right edge on purpose */
-  /* same inset as a centred 1400px column, but the section itself spans the viewport */
-  padding: 64px max(48px, calc((100vw - 1400px) / 2 + 48px)) 64px;
+  padding: 64px clamp(24px, 3.8vw, 110px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
@@ -160,7 +169,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  max-width: 540px; /* stops where the team grid begins */
+  max-width: 42vw; /* stops where the broken wall begins */
   position: relative;
   z-index: 1; /* above the column layer */
 }
@@ -188,7 +197,7 @@ onUnmounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 14px 0.65em; /* the wide column gap keeps the words apart */
-  font-size: clamp(2.2rem, 3.8vw, 3.5rem);
+  font-size: clamp(2.4rem, 5.6vw, 9rem);
   font-weight: 400;
   line-height: 1.05;
 }
@@ -210,7 +219,7 @@ onUnmounted(() => {
   margin: 0 0 22px;
   padding: 0.15em 0.7em 0.1em;
   font-family: var(--font-p5);
-  font-size: clamp(1.4rem, 2.8vw, 2.4rem);
+  font-size: clamp(1.4rem, 2.8vw, 4.5rem);
   line-height: 1.15;
   letter-spacing: 0.03em;
   background: var(--paper);
@@ -226,14 +235,13 @@ onUnmounted(() => {
 }
 
 .welcome-description {
-  max-width: 500px;
-  padding: 12px 18px;
+  max-width: 32vw; /* keeps clear of the broken edge, which comes closest here */
+  padding: 2px 0 2px 18px;
   font-family: var(--font-body);
-  font-size: clamp(0.86rem, 1.35vw, 0.94rem);
+  font-size: clamp(1rem, 1.25vw, 2rem);
   line-height: 1.7;
-  color: rgba(245, 245, 245, 0.92);
-  background: rgba(15, 15, 15, 0.86);
-  border-left: 4px solid var(--red);
+  color: var(--paper);
+  border-left: 5px solid var(--red);
   animation: riseIn 520ms var(--ease) 700ms backwards;
 }
 
@@ -248,8 +256,8 @@ onUnmounted(() => {
 }
 
 .projects-btn {
-  padding-inline: 24px;
-  font-size: clamp(1.1rem, 1.7vw, 1.35rem);
+  padding-inline: max(24px, 1.1em);
+  font-size: clamp(1.1rem, 1.6vw, 2.2rem);
   animation: btnIn 520ms var(--ease) 960ms backwards;
 }
 
@@ -265,12 +273,12 @@ onUnmounted(() => {
   justify-content: center;
   padding: 0.5em 1.4em 0.45em;
   font-family: var(--font-p5);
-  font-size: clamp(1.2rem, 2vw, 1.6rem);
+  font-size: clamp(1.2rem, 1.9vw, 2.6rem);
   letter-spacing: 0.08em;
-  background: var(--ink);
+  background: var(--red);
   color: var(--paper);
   border: 3px solid var(--paper);
-  box-shadow: 6px 6px 0 var(--red);
+  box-shadow: 6px 6px 0 var(--red-deep);
   transform: skewX(-10deg);
   transition: transform 180ms var(--ease);
   animation: btnIn 520ms var(--ease) 860ms backwards;
@@ -390,6 +398,13 @@ onUnmounted(() => {
 }
 
 /* ---- responsive --------------------------------------------------------- */
+/* the broken wall hangs down below the title screen: the projects start where it ends */
+@media (min-width: 901px) {
+  .welcome-section:has(.shards) {
+    margin-bottom: 12vh;
+  }
+}
+
 /* short laptop screens: tighten the text column so it stays within one view */
 @media (min-width: 901px) and (max-height: 760px) {
   .welcome-title {
@@ -414,20 +429,23 @@ onUnmounted(() => {
 
   .welcome-content {
     align-items: center;
-    text-align: center;
-  }
-
-  .welcome-content {
     max-width: 560px;
+    text-align: center;
   }
 
   .ransom {
     justify-content: center;
+    font-size: clamp(2.4rem, 11vw, 4.8rem);
+  }
+
+  .slab {
+    font-size: clamp(1.4rem, 6vw, 2.4rem);
   }
 
   .welcome-description {
+    max-width: none;
+    padding: 0;
     border-left: 0;
-    border-top: 4px solid var(--red);
   }
 }
 

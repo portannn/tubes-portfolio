@@ -352,6 +352,8 @@ const viewReady = computed(() => {
 
 const viewProps = computed(() => {
   switch (viewMode.value) {
+    case 'welcome':
+      return { ready: !showIntro.value }
     case 'select':
       return { characters: characters.value, pendingSection: '' }
     case 'portfolio':
@@ -411,6 +413,7 @@ const viewEvents = computed(() => {
         viewMode === 'projects' ||
         (viewMode === 'welcome' && welcomeReading)
       "
+      :night="viewMode === 'welcome' && !welcomeReading"
     />
 
     <TopNavbar

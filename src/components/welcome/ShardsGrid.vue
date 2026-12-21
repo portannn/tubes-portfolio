@@ -1,140 +1,41 @@
 <script setup>
-import { onBeforeUnmount, onMounted, reactive } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CharacterAvatar from '../CharacterAvatar.vue'
+import CallingCard from './CallingCard.vue'
+import WallSlab from './WallSlab.vue'
 import { useRevealGrid } from '../../composables/useRevealGrid'
-import { buildSilhouette } from '../../utils/silhouette'
+import { createSpring } from '../../composables/useSpring'
+import {
+  CRUMBS,
+  DEBRIS,
+  EDGE,
+  FOCUS_LINES,
+  FRONT_PIECES,
+  HOLES,
+  PIECES,
+  WALL,
+} from '../../utils/shardWall'
 
 /**
- * Welcome-screen layout "shards": four irregular glass-shard panels (top-left, top-right, bottom,
- * big on the right) with a shattered red centre between them, like the Persona 5 splash art.
- * Idle = red shard with a silhouette and "?"; hover = the picture only.
+ * Welcome-screen layout "shards": a cracked red wall with a member behind each of its four
+ * holes, after the Persona 5 splash art. A calling card is stuck where it hit the wall.
+ * Idle = the member stands in the dark, only mask and eyes catch the light.
+ * Hover, keyboard focus or a first tap = the picture only, in colour, bursting out of the hole.
  * Sits next to the "columns" layout (see WelcomeScreen.vue).
  *
- * All geometry is in percent of the zone, so the composition scales with the viewport.
+ * The shapes come from src/utils/shardWall.js, in wall units (1000 x 880 = what you see), and
+ * stretch with the screen. The pictures and the card keep their proportions.
  */
 const props = defineProps({
   characters: { type: Array, required: true },
 })
 
-const DEFAULT_FOCUS = [50, 18]
-
 const emit = defineEmits(['enter'])
-
-// Interactive shards. box = position/size in % of the zone, poly = clip polygon in % of the box,
-// r = resting tilt (deg), es = emblem scale (fallback image), flip = silhouette facing,
-// focus = [x, y] object-position in % of the photo inside the shard (which part of the picture
-// stays in view when a square photo is cropped into a tall shard), default [50, 18],
-// from = where the shard flies in from (px).
-const SHARDS = [
-  { x: 0, y: 12, w: 46, h: 32, poly: '0 16%, 60% 0, 100% 36%, 74% 100%, 5% 86%', r: -3, es: 1.5, flip: 1, sil: 68, focus: [50, 22], from: [-90, -60] },
-  { x: 43, y: 9, w: 38, h: 42, poly: '22% 0, 100% 13%, 87% 69%, 51% 100%, 0 45%', r: 2.5, es: 1.45, flip: -1, sil: 74, focus: [50, 14], from: [70, -90] },
-  { x: 16, y: 55, w: 44, h: 39, poly: '0 36%, 55% 0, 100% 42%, 81% 100%, 13% 83%', r: -2, es: 1.5, flip: 1, sil: 64, focus: [50, 18], from: [-20, 100] },
-  { x: 64, y: 24, w: 36, h: 64, poly: '32% 0, 100% 10%, 100% 100%, 20% 92%, 0 30%', r: 3, es: 1.85, flip: -1, sil: 104, focus: [54, 100], ps: 0.98, from: [100, 10] },
-]
-
-// Decorative glass fragments in their exact original sharp Persona 5 shapes (non-interactive).
-// Thin crack spikes render first (underneath) so they never slice across the comic portraits.
-const FRAGS = [
-  // long thin spikes: the cracks radiating out of the centre
-  { x: 26, y: 50, w: 50, h: 5, c: '#7a0009', poly: '0 60%, 100% 0, 92% 100%' },
-  { x: 40, y: 28, w: 6, h: 36, c: '#b8000f', poly: '30% 0, 100% 100%, 0 82%' },
-  { x: 54, y: 6, w: 22, h: 4, c: '#7a0009', poly: '0 100%, 100% 0, 80% 100%' },
-  // backing shards mostly tucked behind the 4 interactive hero cards
-  { x: 28, y: 36, w: 26, h: 28, c: '#7a0009', poly: '0 42%, 48% 0, 100% 28%, 72% 100%, 18% 90%' },
-  { x: 62, y: 4, w: 22, h: 26, c: '#7a0009', poly: '0 0, 100% 34%, 72% 100%, 10% 70%' },
-  { x: 66, y: 60, w: 34, h: 38, c: '#b8000f', poly: '30% 0, 100% 18%, 84% 100%, 0 72%' },
-  { x: 34, y: 88, w: 34, h: 12, c: '#b8000f', poly: '0 0, 100% 40%, 80% 100%, 10% 90%' },
-  // 4 prominent visible red shards filled with full-scale black-ink comic characters (exact original shapes!)
-  {
-    x: 0,
-    y: 44,
-    w: 30,
-    h: 30,
-    c: '#cf0010',
-    poly: '0 0, 100% 22%, 82% 100%, 8% 78%',
-    img: '/bg/shard-char-1.jpg?v=2',
-    pos: '36% 18%',
-    scale: 1.0,
-  },
-  {
-    x: 48,
-    y: 46,
-    w: 28,
-    h: 30,
-    c: '#e60012',
-    poly: '22% 0, 100% 38%, 58% 100%, 0 68%',
-    img: '/bg/shard-char-5.jpg?v=2',
-    pos: '42% 24%',
-    scale: 0.96,
-  },
-  {
-    x: 0,
-    y: 68,
-    w: 26,
-    h: 30,
-    c: '#b8000f',
-    poly: '0 28%, 100% 0, 72% 100%',
-    img: '/bg/shard-char-4.jpg?v=2',
-    pos: '42% 30%',
-    scale: 0.98,
-  },
-  {
-    x: 33,
-    y: 4,
-    w: 16,
-    h: 22,
-    c: '#cf0010',
-    poly: '0 100%, 40% 0, 100% 60%',
-    img: '/bg/shard-char-3.jpg?v=2',
-    pos: '48% 24%',
-    scale: 1.0,
-  },
-]
-
-function shardStyle(i) {
-  const s = SHARDS[i % SHARDS.length]
-  return {
-    '--i': i,
-    '--x': `${s.x}%`,
-    '--y': `${s.y}%`,
-    '--w': `${s.w}%`,
-    '--h': `${s.h}%`,
-    '--poly': s.poly,
-    '--r': `${s.r}deg`,
-    '--es': s.es,
-    '--flip': s.flip,
-    '--sil': `${s.sil}cqw`,
-    '--fx': `${(s.focus ?? DEFAULT_FOCUS)[0]}%`,
-    '--fy': `${(s.focus ?? DEFAULT_FOCUS)[1]}%`,
-    '--focus': `${(s.focus ?? DEFAULT_FOCUS)[0]}% ${(s.focus ?? DEFAULT_FOCUS)[1]}%`,
-    '--ps': s.ps ?? 0.94,
-    '--ix': `${s.from[0]}px`,
-    '--iy': `${s.from[1]}px`,
-  }
-}
-
-function fragStyle(f, k) {
-  return {
-    '--k': k,
-    '--x': `${f.x}%`,
-    '--y': `${f.y}%`,
-    '--w': `${f.w}%`,
-    '--h': `${f.h}%`,
-    '--poly': f.poly,
-    '--c': f.c,
-    '--fpos': f.pos ?? '50% 22%',
-    '--fscale': f.scale ?? 1,
-  }
-}
 
 const {
   openIndex,
   photoFailed,
-  silhouetteFailed,
   photoUrl,
-  hasPhoto,
-  silhouetteUrl,
-  hasSilhouette,
   onTileEnter,
   onTileLeave,
   onTileFocus,
@@ -142,529 +43,839 @@ const {
   onTileClick,
 } = useRevealGrid(() => emit('enter'))
 
-// Prefer wide full-shoulder shard portraits (shardAvatarUrl) for edge-to-edge cover without vertical
-// shoulder cuts or face cropping, falling back to transparent cutouts (cardFrontUrl) on tall shards.
-function shardPhotoUrl(character) {
-  return character.shardAvatarUrl || character.cardFrontUrl || photoUrl(character)
-}
+const members = computed(() => props.characters.slice(0, HOLES.length))
+const openMember = computed(() => members.value[openIndex.value] ?? null)
 
-function hasShardPhoto(character) {
-  return Boolean(shardPhotoUrl(character)) && !photoFailed.value[character.id]
-}
+// ---- pictures ---------------------------------------------------------------------
+// One per hole. face = middle of the face in the picture (%), at = where that point goes on the
+// wall, width = width of the picture (wall units), glint = where the light flashes (% of picture).
+const FIGURES = [
+  { face: [50, 41], at: [428, 179], width: 850, glint: [44.5, 40.5] },
+  { face: [48, 42], at: [773, 214], width: 795, glint: [51, 38.5] },
+  { face: [49, 43], at: [316, 678], width: 963, glint: [57.5, 33] },
+  { face: [46, 32], at: [826, 609], width: 529, glint: [52, 27] },
+]
 
-function isCutoutPhoto(character) {
-  return !character.shardAvatarUrl && Boolean(character.cardFrontUrl) && !photoFailed.value[character.id]
-}
-
-function hasTransparentPhoto(character) {
-  return Boolean(character.shardAvatarUrl || character.cardFrontUrl) && !photoFailed.value[character.id]
-}
-
-// ---- silhouettes taken from the real pictures ---------------------------------------
-// A character with a pre-extracted silhouetteUrl uses it directly; otherwise buildSilhouette
-// derives a silhouette from the photo at runtime, falling back to the generic bust if needed.
-const silhouettes = reactive({})
-
-function silStyle(sil) {
-  return { '--ar': sil.ar, '--hx': `${sil.hx}%`, '--hy': `${sil.hy}%` }
-}
-
-onMounted(() => {
-  for (const character of props.characters) {
-    const src = shardPhotoUrl(character)
-    if (hasSilhouette(character) || !src) continue
-    buildSilhouette(src).then((sil) => {
-      if (sil) silhouettes[character.id] = sil
-    })
+const HOLE_STYLES = HOLES.map(({ box, clip, leanOut }, i) => {
+  const { face, at, width } = FIGURES[i]
+  return {
+    left: `${(box.x / WALL.width) * 100}%`,
+    top: `${(box.y / WALL.height) * 100}%`,
+    width: `${(box.width / WALL.width) * 100}%`,
+    height: `${(box.height / WALL.height) * 100}%`,
+    '--i': i,
+    '--clip': clip,
+    '--lean-out': leanOut,
+    '--x': `${((at[0] - box.x) / box.width) * 100}%`,
+    '--y': `${((at[1] - box.y) / box.height) * 100}%`,
+    '--face-x': `${-face[0]}%`,
+    '--face-y': `${-face[1]}%`,
+    // between "as wide as on the drawing" and "as tall as on the drawing"
+    '--width': `calc(${(width / box.width) * 50}cqw + ${(width / box.height) * 50}cqh)`,
   }
 })
 
+function holeStyle(member, i) {
+  return { ...HOLE_STYLES[i], '--accent': member.theme?.accent, '--deep': member.theme?.deep }
+}
+
+// The wide shoulder portrait if there is one, else the cut-out: both have a transparent
+// background. With neither, a plain photo; with no picture at all, a bust and the emblem.
+const cutOutOf = (member) => member.shardAvatarUrl || member.cardFrontUrl
+
+const pictureOf = (member) =>
+  photoFailed.value[member.id] ? '' : cutOutOf(member) || photoUrl(member)
+
+const isCutOut = (member) => Boolean(pictureOf(member) && cutOutOf(member))
+
+// ---- the wall ---------------------------------------------------------------------
+// the pieces around a revealed member give way a little
+function pieceStyle(piece) {
+  const style = { '--far': `${Math.round(piece.distance * 0.25)}ms`, '--closed': piece.closed }
+  const hole = HOLES[openIndex.value]
+  if (hole) {
+    const dx = piece.x - hole.x
+    const dy = piece.y - hole.y
+    const distance = Math.hypot(dx, dy)
+    const push = 15 * Math.min(1, (560 - distance) / 320)
+    if (push > 0) {
+      style.transform = `translate(${(dx / distance) * push}px, ${(dy / distance) * push}px)`
+    }
+  }
+  return style
+}
+
+const flightStyle = ({ dx, dy, turn }) => ({
+  '--dx': `${dx}px`,
+  '--dy': `${dy}px`,
+  '--turn': `${turn}deg`,
+})
+
+const calm =
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// The holes start filled in; the shards that fill them leave the page once they have flown off.
+// With the last one the entrance is over.
+const plugsLeft = ref(calm ? 0 : HOLES.reduce((sum, hole) => sum + hole.plugs.length, 0))
+
+// ---- keyboard focus ring ------------------------------------------------------------
+const ringIndex = ref(-1)
+
+function onFocus(i, event) {
+  onTileFocus(i, event)
+  if (event.target.matches(':focus-visible')) ringIndex.value = i
+}
+
+function onBlur(i) {
+  onTileBlur(i)
+  ringIndex.value = -1
+}
+
+// ---- depth: the layers shift a little with the mouse ----------------------------------
+const rootRef = ref(null)
+
+const spring = createSpring(2, ([x, y]) => {
+  for (const layer of rootRef.value.querySelectorAll('[data-depth]')) {
+    const depth = Number(layer.dataset.depth)
+    layer.style.translate = `${(x * depth).toFixed(2)}px ${(y * depth * 0.7).toFixed(2)}px`
+  }
+})
+
+function onPointerMove(event) {
+  if (event.pointerType !== 'mouse') return
+  const x = (event.clientX / window.innerWidth) * 2 - 1
+  const y = (event.clientY / window.innerHeight) * 2 - 1
+  spring.to([x, y], { k: 70, c: 15 })
+}
+
+onMounted(() => {
+  if (!calm) window.addEventListener('pointermove', onPointerMove, { passive: true })
+})
+
 onBeforeUnmount(() => {
-  for (const sil of Object.values(silhouettes)) URL.revokeObjectURL(sil.src)
+  window.removeEventListener('pointermove', onPointerMove)
+  spring.stop()
 })
 </script>
 
 <template>
-  <div class="shards" :class="{ 'has-open': openIndex >= 0 }" role="group" aria-label="Team members">
-    <span v-for="(f, k) in FRAGS" :key="`f${k}`" class="frag" :style="fragStyle(f, k)" aria-hidden="true">
-      <span v-if="f.img" class="frag-halftone"></span>
-      <img v-if="f.img" class="frag-char" :src="f.img" alt="" draggable="false" />
-    </span>
-
-    <div
-      v-for="(character, i) in characters"
-      :key="character.id"
-      class="shard-slot"
-      :class="{ 'is-open': openIndex === i }"
-      :style="shardStyle(i)"
-    >
-      <button
-        type="button"
-        class="shard"
-        data-sfx-hover="off"
-        :aria-label="`${character.name}, ${character.role}`"
-        @pointerenter="onTileEnter(i, $event)"
-        @pointerleave="onTileLeave(i, $event)"
-        @focus="onTileFocus(i, $event)"
-        @blur="onTileBlur(i)"
-        @click="onTileClick(i)"
+  <div
+    ref="rootRef"
+    class="shards"
+    :class="{ 'has-open': openMember, 'is-breaking': plugsLeft > 0 }"
+    role="group"
+    aria-label="Team members"
+  >
+    <!-- shared definitions: the "dark room" light and the comic-print dots -->
+    <svg class="defs" aria-hidden="true" focusable="false">
+      <!-- Brightness becomes ink, then crimson, then white. Brightness is mostly read from the blue
+           channel, which is low in skin and high in a white mask, so only mask and eyes light up. -->
+      <filter id="dark-room" color-interpolation-filters="sRGB">
+        <feColorMatrix
+          values=".1 .3 .6 0 .02  .1 .3 .6 0 .02  .1 .3 .6 0 .02  0 0 0 1 0"
+        />
+        <feComponentTransfer>
+          <feFuncR
+            type="table"
+            tableValues=".055 .055 .055 .055 .055 .055 .07 .1 .14 .18 .22 .27 .33 .39 .43 .47 .51 .55 .57 .59 .95 .96 .96 .96 .96 .96"
+          />
+          <feFuncG
+            type="table"
+            tableValues=".055 .055 .055 .055 .055 .055 .045 .03 .015 0 0 0 0 0 0 0 0 0 0 0 .93 .96 .96 .96 .96 .96"
+          />
+          <feFuncB
+            type="table"
+            tableValues=".055 .055 .055 .055 .055 .055 .05 .04 .035 .03 .03 .03 .035 .04 .04 .04 .05 .05 .05 .05 .93 .96 .96 .96 .96 .96"
+          />
+        </feComponentTransfer>
+      </filter>
+      <pattern
+        id="wall-dots"
+        width="11"
+        height="11"
+        patternUnits="userSpaceOnUse"
+        patternTransform="rotate(28)"
       >
-        <span class="s-body">
-          <!-- idle: silhouette + question mark -->
-          <span class="mystery" aria-hidden="true">
-            <span class="halftone"></span>
-            <template v-if="hasSilhouette(character)">
-              <img
-                class="sil-photo"
-                :src="silhouetteUrl(character)"
-                :alt="''"
-                draggable="false"
-                @error="silhouetteFailed[character.id] = true"
-              />
-              <span class="q q-photo">?</span>
-            </template>
+        <circle cx="5.5" cy="5.5" r="2.7" fill="#a8000e" />
+      </pattern>
+    </svg>
 
-            <!-- the figure of the real picture, placed exactly like the photo is when it is revealed -->
-            <span
-              v-else-if="silhouettes[character.id]"
-              class="sil-fit"
-              :class="{ 'is-cutout': isCutoutPhoto(character) }"
-              :style="silStyle(silhouettes[character.id])"
-            >
-              <img class="sil-img" :src="silhouettes[character.id].src" alt="" draggable="false" />
-              <span class="q">?</span>
-            </span>
-            <span v-else class="sil-wrap">
-              <!-- contour first, ink fill on top: only the outer outline is drawn -->
-              <svg class="sil" viewBox="0 0 120 140" focusable="false">
-                <g class="sil-edge">
-                  <circle cx="60" cy="46" r="25" />
-                  <rect x="51" y="66" width="18" height="24" />
-                  <path d="M6 140 C8 100 32 82 60 82 C88 82 112 100 114 140 Z" />
-                </g>
-                <g class="sil-fill">
-                  <circle cx="60" cy="46" r="25" />
-                  <rect x="51" y="66" width="18" height="24" />
-                  <path d="M6 140 C8 100 32 82 60 82 C88 82 112 100 114 140 Z" />
-                </g>
-              </svg>
-              <span class="q">?</span>
-            </span>
-          </span>
+    <svg
+      class="layer debris"
+      :viewBox="`0 0 ${WALL.width} ${WALL.height}`"
+      preserveAspectRatio="none"
+      data-depth="-16"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <WallSlab v-for="(stone, k) in DEBRIS" :key="k" class="stone" :slab="stone" />
+    </svg>
 
-          <!-- hover: just the picture, no text. Uses transparent hero art over crimson halftone glass. -->
-          <span
-            class="reveal"
-            :class="{ 'is-cutout': isCutoutPhoto(character), 'has-dots': hasTransparentPhoto(character) }"
-            aria-hidden="true"
+    <!-- behind the wall: what you see through each hole -->
+    <button
+      v-for="(member, i) in members"
+      :key="member.id"
+      type="button"
+      class="hole"
+      :class="{ 'is-open': openIndex === i }"
+      :style="holeStyle(member, i)"
+      data-sfx-hover="off"
+      :aria-label="`${member.name}, ${member.role}`"
+      @pointerenter="onTileEnter(i, $event)"
+      @pointerleave="onTileLeave(i, $event)"
+      @focus="onFocus(i, $event)"
+      @blur="onBlur(i)"
+      @click="onTileClick(i)"
+    >
+      <span class="room"></span>
+      <span class="room room--lit"></span>
+      <svg
+        class="layer lines"
+        viewBox="-100 -100 200 200"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path :d="FOCUS_LINES" />
+      </svg>
+
+      <span class="depth" data-depth="9">
+        <span
+          class="figure figure--dark"
+          :class="{ 'is-cut-out': isCutOut(member) }"
+          aria-hidden="true"
+        >
+          <img v-if="pictureOf(member)" :src="pictureOf(member)" alt="" draggable="false" />
+          <svg v-else class="bust" viewBox="0 0 120 140" focusable="false">
+            <path d="M60 14a28 28 0 0 1 15 52l3 14c24 6 40 26 42 62H0c2-36 18-56 42-62l3-14a28 28 0 0 1 15-52Z" />
+          </svg>
+          <svg
+            v-if="isCutOut(member)"
+            class="glint"
+            :style="{ left: `${FIGURES[i].glint[0]}%`, top: `${FIGURES[i].glint[1]}%` }"
+            viewBox="-50 -50 100 100"
+            focusable="false"
           >
-            <span class="r-glow"></span>
-            <span v-if="hasTransparentPhoto(character)" class="halftone halftone--reveal"></span>
-            <img
-              v-if="hasShardPhoto(character)"
-              class="r-photo"
-              :class="{ 'is-cutout': isCutoutPhoto(character) }"
-              :src="shardPhotoUrl(character)"
-              :alt="''"
-              draggable="false"
-              @error="photoFailed[character.id] = true"
-            />
-            <span v-else class="r-emblem">
-              <CharacterAvatar :character="character" size="md" />
-            </span>
-          </span>
+            <path d="M0 -50L7 -7L50 0L7 7L0 50L-7 7L-50 0L-7 -7Z" />
+          </svg>
         </span>
-      </button>
+      </span>
+
+      <!-- the hard shadow the wall throws into the hole -->
+      <svg
+        class="layer shadow"
+        :viewBox="`${HOLES[i].box.x} ${HOLES[i].box.y} ${HOLES[i].box.width} ${HOLES[i].box.height}`"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path :d="HOLES[i].shadow" />
+      </svg>
+      <span class="flash"></span>
+    </button>
+
+    <!-- the wall itself -->
+    <svg
+      class="layer wall"
+      :viewBox="`0 0 ${WALL.width} ${WALL.height}`"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path class="edge" :d="EDGE" />
+      <WallSlab
+        v-for="piece in PIECES"
+        :key="piece.id"
+        class="piece"
+        :slab="piece"
+        :style="pieceStyle(piece)"
+      />
+      <WallSlab v-for="(crumb, k) in CRUMBS" :key="k" class="crumb" :slab="crumb" />
+      <!-- fills the holes until the card hits -->
+      <g v-if="plugsLeft > 0" @animationend="plugsLeft--">
+        <template v-for="(hole, i) in HOLES" :key="i">
+          <path
+            v-for="(plug, k) in hole.plugs"
+            :key="k"
+            class="plug"
+            :d="plug.face"
+            :style="flightStyle(plug)"
+          />
+        </template>
+      </g>
+      <path v-if="openMember" class="rim" :d="HOLES[openIndex].outline" />
+    </svg>
+
+    <!-- in front of the wall: the revealed member, leaning out of the hole -->
+    <div
+      v-for="(member, i) in members"
+      :key="member.id"
+      class="outside"
+      :class="{ 'is-open': openIndex === i, 'leans-out': isCutOut(member) }"
+      :style="holeStyle(member, i)"
+      aria-hidden="true"
+    >
+      <span class="depth" data-depth="4">
+        <span class="figure" :class="{ 'is-cut-out': isCutOut(member) }">
+          <img
+            v-if="pictureOf(member)"
+            :src="pictureOf(member)"
+            alt=""
+            draggable="false"
+            @error="photoFailed[member.id] = true"
+          />
+          <span v-else class="emblem"><CharacterAvatar :character="member" size="md" /></span>
+        </span>
+      </span>
     </div>
+
+    <!-- the calling card, and the two pieces it is stuck behind -->
+    <div class="card-slot" aria-hidden="true">
+      <div class="depth" data-depth="-5">
+        <svg class="impact" viewBox="-50 -50 100 100" focusable="false">
+          <path d="M0 -50L9 -16L34 -38L18 -9L50 0L18 9L36 36L9 17L0 50L-10 17L-34 37L-17 9L-50 0L-17 -10L-36 -35L-9 -16Z" />
+        </svg>
+        <div class="card-throw">
+          <CallingCard
+            :answered="Boolean(openMember)"
+            :accent="openMember?.theme?.accent"
+            :on-accent="openMember?.theme?.onAccent"
+          />
+        </div>
+      </div>
+    </div>
+
+    <svg
+      class="layer wall"
+      :viewBox="`0 0 ${WALL.width} ${WALL.height}`"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <WallSlab
+        v-for="piece in FRONT_PIECES"
+        :key="piece.id"
+        class="piece"
+        :slab="piece"
+        :style="pieceStyle(piece)"
+      />
+    </svg>
+
+    <svg
+      v-if="openMember"
+      :key="openIndex"
+      class="layer wall"
+      :viewBox="`0 0 ${WALL.width} ${WALL.height}`"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <WallSlab
+        v-for="(splinter, k) in HOLES[openIndex].splinters"
+        :key="k"
+        class="splinter"
+        :slab="splinter"
+        :style="flightStyle(splinter)"
+      />
+      <path v-if="ringIndex === openIndex" class="ring" :d="HOLES[openIndex].outline" />
+    </svg>
   </div>
 </template>
 
 <style scoped>
-/* The zone: right side of the screen, full height. Everything inside is positioned in percent. */
+/* The zone: from the left end of the broken edge to the right side of the screen, full height.
+   Everything inside is placed in percent of it. */
 .shards {
-  --zone-x: max(44vw, 600px);
-  --ol: 2px; /* white outline width */
-  --drop: 8px; /* hard black shadow offset */
+  --hit: 620ms; /* when the card hits the wall; everything else follows from it */
+  --snap: cubic-bezier(0.2, 1.5, 0.4, 1); /* overshoots, then settles */
 
   position: absolute;
   top: 0;
   bottom: 0;
-  left: var(--zone-x);
+  left: 36vw;
   right: 0;
   z-index: 0;
-  pointer-events: none; /* only the clipped shards take hits */
+  container-type: size;
+  pointer-events: none; /* only the holes take hits */
 }
 
-/* decorative glass fragments */
-.frag {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: var(--w);
-  height: var(--h);
-  overflow: hidden;
-  background: var(--c);
-  clip-path: polygon(var(--poly));
-  animation: fragIn 640ms var(--ease) backwards;
-  animation-delay: calc(200ms + var(--k) * 60ms);
-  transition: opacity 300ms var(--ease);
-}
-
-.shards.has-open .frag {
-  opacity: 0.65;
-}
-
-.frag-halftone {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, rgba(15, 15, 15, 0.28) 1.8px, transparent 2.4px) 0 0 / 12px 12px;
-  pointer-events: none;
-}
-
-.frag-char {
+.layer {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: var(--fpos, 50% 22%);
-  transform: scale(var(--fscale, 1));
-  transform-origin: center bottom;
-  mix-blend-mode: multiply;
-  filter: contrast(1.24);
-  opacity: 0.96;
-  user-select: none;
-  pointer-events: none;
+  overflow: visible;
 }
 
-.shard-slot {
+.defs {
   position: absolute;
-  z-index: 2;
-  left: var(--x);
-  top: var(--y);
-  width: var(--w);
-  height: var(--h);
-  transform: translate(0, 0) rotate(var(--r)) scale(1);
-  transition: transform 340ms var(--ease);
-  /* a thin white outline that follows the polygon, then a hard black drop shadow */
-  filter: drop-shadow(var(--ol) 0 0 var(--paper)) drop-shadow(calc(-1 * var(--ol)) 0 0 var(--paper))
-    drop-shadow(0 var(--ol) 0 var(--paper)) drop-shadow(0 calc(-1 * var(--ol)) 0 var(--paper))
-    drop-shadow(var(--drop) calc(var(--drop) * 1.1) 0 var(--ink));
-  animation: shardIn 720ms var(--ease) backwards;
-  animation-delay: calc(380ms + var(--i) * 110ms);
-  will-change: transform;
+  width: 0;
+  height: 0;
 }
 
-.shard-slot.is-open {
-  z-index: 8;
-  transform: translate(0, 0) rotate(0deg) scale(1.07);
-}
-
-/* the red outline for keyboard focus (an outline on the button would be clipped) */
-.shard-slot:has(.shard:focus-visible) {
-  filter: drop-shadow(var(--ol) 0 0 var(--red)) drop-shadow(calc(-1 * var(--ol)) 0 0 var(--red))
-    drop-shadow(0 var(--ol) 0 var(--red)) drop-shadow(0 calc(-1 * var(--ol)) 0 var(--red))
-    drop-shadow(var(--drop) calc(var(--drop) * 1.1) 0 var(--ink));
-}
-
-/* with one shard open, the others recede: a dark layer fades in (opacity on the shard itself
-   would make it see-through and show the fragments behind it) */
-.s-body::after {
-  content: '';
+.depth {
   position: absolute;
   inset: 0;
-  z-index: 4;
-  background: var(--ink);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 300ms var(--ease);
-}
-
-.shards.has-open .shard-slot:not(.is-open) .s-body::after {
-  opacity: 0.5;
-}
-
-.shard {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 0;
   display: block;
-  pointer-events: auto; /* the clip-path below also shapes the hit area */
+}
+
+[data-depth] {
+  will-change: translate;
+}
+
+/* ---- the holes ------------------------------------------------------------- */
+.hole,
+.outside {
+  position: absolute;
+  container-type: size; /* the figure sizes itself to the hole (cqw, cqh) */
+}
+
+.hole {
+  padding: 0;
+  clip-path: var(--clip); /* also shapes the hit area */
+  background: #1a0003;
+  pointer-events: auto;
   cursor: pointer;
-  background: var(--ink);
-  clip-path: polygon(var(--poly));
-  outline: none;
+  outline: none; /* it would be clipped; .ring takes its place */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* a container, so the contents can size themselves relative to this shard (cqw) */
-.s-body {
-  position: absolute;
-  inset: 0;
-  display: block;
-  container-type: size;
-}
-
-/* ---- idle: silhouette on a red shard ------------------------------------ */
-.mystery,
-.reveal {
-  position: absolute;
-  inset: 0;
-  transition:
-    opacity 320ms ease-out,
-    transform 420ms var(--ease);
-}
-
-.mystery {
-  background-color: var(--red);
-}
-
-.halftone {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, rgba(15, 15, 15, 0.45) 2px, transparent 2.6px) 0 0 / 14px 14px;
-  -webkit-mask-image: linear-gradient(to top, #000 6%, transparent 92%);
-  mask-image: linear-gradient(to top, #000 6%, transparent 92%);
-}
-
-.halftone--reveal {
-  background: radial-gradient(circle, rgba(15, 15, 15, 0.44) 2px, transparent 2.6px) 0 0 / 14px 14px;
-  -webkit-mask-image: linear-gradient(to top, #000 18%, rgba(0, 0, 0, 0.45) 95%);
-  mask-image: linear-gradient(to top, #000 18%, rgba(0, 0, 0, 0.45) 95%);
-}
-
-/* Same geometry as object-fit: cover + object-position (--fx / --fy) on the revealed photo:
-   the box has the picture's aspect ratio, covers the shard, and the --fx/--fy point of the box
-   is pinned to the --fx/--fy point of the shard. (cqw / cqh = size of .s-body, the container.) */
-.sil-fit {
-  position: absolute;
-  left: var(--fx, 50%);
-  top: var(--fy, 18%);
-  width: max(100cqw, calc(100cqh * var(--ar, 1)));
-  height: max(100cqh, calc(100cqw / var(--ar, 1)));
-  translate: calc(var(--fx, 50%) * -1) calc(var(--fy, 18%) * -1);
-}
-
-/* Transparent cutout mode: fits cleanly inside the shard height (bottom-anchored) so wide shards
-   never slice off the lower face or collar, matching .r-photo.is-cutout to the sub-pixel. */
-.sil-fit.is-cutout {
-  top: auto;
-  bottom: 0;
-  width: min(100cqw, calc(100cqh * var(--ps, 0.94) * var(--ar, 1)));
-  height: min(calc(100cqh * var(--ps, 0.94)), calc(100cqw / var(--ar, 1)));
-  translate: calc(var(--fx, 50%) * -1) 0;
-}
-
-.sil-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  user-select: none;
-}
-
-/* the "?" sits over the head of the figure (position measured from the picture) */
-.sil-fit .q {
-  left: var(--hx, 50%);
-  top: var(--hy, 30%);
-}
-
-.sil-wrap {
-  position: absolute;
-  left: 50%;
-  bottom: -5%;
-  width: var(--sil, 78cqw);
-  aspect-ratio: 120 / 140;
-  transform: translateX(-50%);
-}
-
-.sil {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform: scaleX(var(--flip, 1)); /* faces left or right, so the four are not copies of each other */
-}
-
-.sil-edge * {
-  fill: var(--paper);
-  stroke: var(--paper);
-  stroke-width: 3;
-  stroke-linejoin: round;
-}
-
-.sil-fill * {
-  fill: var(--ink);
-}
-
-.sil-photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 18%;
-  user-select: none;
-  filter:
-    drop-shadow(2px 0 0 var(--paper))
-    drop-shadow(-2px 0 0 var(--paper))
-    drop-shadow(0 2px 0 var(--paper))
-    drop-shadow(0 -2px 0 var(--paper));
-}
-
-.q {
-  position: absolute;
-  left: 50%;
-  top: 33%; /* head centre in the 120x140 viewBox: 46 / 140 */
-  font-family: var(--font-p5);
-  font-size: min(30cqw, 34cqh);
-  line-height: 1;
-  color: var(--paper);
-  text-shadow: 4px 4px 0 var(--ink);
-  transform: translate(-50%, -50%) rotate(-6deg);
-  animation: qPulse 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-  animation-delay: calc(var(--i) * -0.55s);
-}
-
-.q-photo {
-  top: 30%;
-}
-
-.shard-slot.is-open .mystery {
+.outside {
+  clip-path: var(--clip);
   opacity: 0;
-  transform: scale(0.96);
+  transition: opacity 160ms ease-out;
 }
 
-/* ---- hover: the picture only --------------------------------------------- */
-.reveal {
-  opacity: 0;
-  transform: scale(1.08);
-  background: var(--ink);
+.outside.leans-out {
+  clip-path: var(--lean-out);
 }
 
-.reveal.is-cutout,
-.reveal.has-dots {
-  background: var(--red);
-}
-
-.shard-slot.is-open .reveal {
+.outside.is-open {
   opacity: 1;
-  transform: scale(1);
+  transition-duration: 60ms;
 }
 
-.r-photo {
+/* what is behind the member: a dim red room, or their own colour once revealed */
+.room {
   position: absolute;
   inset: 0;
+  background:
+    radial-gradient(circle, rgba(15, 15, 15, 0.5) 1.5px, transparent 2.1px) 0 0 / 10px 10px,
+    radial-gradient(circle at var(--x) var(--y), #b3000e 0, #7a0009 40%, #1a0003 105%);
+}
+
+.room--lit {
+  background: var(--accent, #e60012);
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+/* halftone in the darker tone of the same colour */
+.room--lit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--deep, #7a0009) 1.8px, transparent 2.4px) 0 0 / 11px 11px;
+  opacity: 0.4;
+}
+
+.hole.is-open .room--lit {
+  opacity: 1;
+  transition-duration: 60ms;
+}
+
+.lines {
+  fill: #0f0f0f;
+  opacity: 0.5;
+}
+
+.hole.is-open .lines {
+  fill: #fff;
+  opacity: 0.4;
+}
+
+.shadow {
+  fill: #7a0009;
+  fill-rule: evenodd;
+  mix-blend-mode: multiply;
+}
+
+.hole.is-open .shadow {
+  fill: #555;
+}
+
+/* with one member revealed, the others step back: their light turns from white to red */
+.hole::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #b3000e;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
+
+.shards.has-open .hole:not(.is-open)::after {
+  opacity: 1;
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+}
+
+.hole.is-open .flash {
+  animation: flash 280ms ease-out;
+}
+
+/* ---- the members ------------------------------------------------------------ */
+.figure {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 80%;
+}
+
+.figure img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: var(--focus, 50% 18%);
+  object-position: 50% 20%;
   user-select: none;
 }
 
-.r-photo.is-cutout {
-  inset: auto 0 0 0;
-  width: 100%;
-  height: calc(100% * var(--ps, 0.94));
-  object-fit: contain;
-  object-position: var(--fx, 50%) bottom;
+/* a cut-out: the middle of the face (--face-x/-y) is pinned to a fixed point of the hole (--x/--y) */
+.figure.is-cut-out {
+  inset: var(--y) auto auto var(--x);
+  width: var(--width);
+  translate: var(--face-x) var(--face-y);
 }
 
-/* stand-in until a photo is set, and subtle Persona 5 crimson depth behind cutouts */
-.r-glow {
+.figure.is-cut-out img {
+  height: auto;
+}
+
+.figure--dark {
+  transition: opacity 200ms ease-out;
+}
+
+/* a thin red light runs around the dark figure */
+.figure--dark img,
+.bust {
+  filter: url(#dark-room) drop-shadow(2px 0 0 #ff2b3b) drop-shadow(-1px -1px 0 #ff2b3b);
+}
+
+.hole.is-open .figure--dark {
+  opacity: 0;
+  transition-duration: 0ms;
+}
+
+.outside .figure {
+  scale: 1.06;
+}
+
+.outside.is-open .figure {
+  animation: burst 440ms var(--snap);
+}
+
+/* no picture at all: a plain bust in the dark, the member's emblem when revealed */
+.bust {
   position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 55%, rgba(230, 0, 18, 0.85), rgba(230, 0, 18, 0) 70%);
+  left: 20%;
+  bottom: -4%;
+  width: 60%;
 }
 
-.reveal.is-cutout .r-glow,
-.reveal.has-dots .r-glow {
-  background: radial-gradient(circle at 50% 42%, #ff1e2d 0%, var(--red) 62%, #b8000f 100%);
-}
-
-.r-emblem {
+.emblem {
   position: absolute;
   left: 50%;
   top: 52%;
-  display: block;
   width: 96px;
   height: 96px;
   margin: -48px 0 0 -48px;
-  transform: scale(var(--es));
+  transform: scale(1.7);
 }
 
-/* ---- keyframes (transform + opacity only) --------------------------------- */
-@keyframes shardIn {
+/* a short flash on mask or eyes, one member after the other */
+.glint {
+  position: absolute;
+  width: 10%;
+  margin: -5% 0 0 -5%;
+  fill: #fff;
+  opacity: 0;
+  animation: glint 7s linear calc(var(--hit) + 700ms + var(--i) * 420ms) infinite;
+}
+
+/* ---- the wall ----------------------------------------------------------------- */
+.edge {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 12;
+}
+
+.piece,
+.plug,
+.stone,
+.splinter {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.piece {
+  transition: transform 420ms var(--snap);
+}
+
+.plug {
+  fill: #e60012;
+  stroke: #0f0f0f;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.rim {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 4;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 7;
+  stroke-dasharray: 20 10;
+}
+
+.splinter {
+  animation: fly-off 620ms cubic-bezier(0.1, 0.5, 0.5, 1) both;
+}
+
+/* ---- the calling card ------------------------------------------------------------ */
+.card-slot {
+  position: absolute;
+  left: 51.6%;
+  top: 41%;
+  width: min(15cqw, 17cqh);
+  aspect-ratio: 5 / 7;
+  translate: -50% -50%;
+  rotate: -13deg;
+}
+
+.card-throw {
+  position: absolute;
+  inset: 0;
+  perspective: 900px;
+}
+
+.impact {
+  position: absolute;
+  left: -60%;
+  top: -20%;
+  width: 220%;
+  fill: #fff;
+  overflow: visible;
+  transform: scale(0); /* only there for a moment, when the card hits */
+}
+
+/* ---- the entrance -------------------------------------------------------------------- */
+/* The card hits the wall and the wall breaks. Nothing here may end later than the plugs: when
+   the last one is gone, so is .is-breaking. (It has to go: a finished animation that stays on an
+   element keeps later transitions of the same property off the GPU.) */
+.is-breaking {
+  animation: jolt 340ms linear var(--hit);
+}
+
+.is-breaking .card-throw {
+  animation:
+    throw 360ms cubic-bezier(0.45, 0.05, 0.9, 0.6) calc(var(--hit) - 360ms) backwards,
+    quiver 620ms ease-out var(--hit);
+}
+
+.is-breaking .impact {
+  animation: impact 300ms ease-out var(--hit);
+}
+
+.is-breaking .plug {
+  animation: fly-off 620ms cubic-bezier(0.15, 0.5, 0.45, 1) var(--hit) both;
+}
+
+.is-breaking .piece {
+  animation: crack-open 440ms var(--snap) calc(var(--hit) + var(--far)) backwards;
+}
+
+/* nothing but flat wall until the hit */
+.is-breaking .piece :deep(:is(.side, .hairline)),
+.is-breaking .crumb {
+  animation: appear 60ms linear var(--hit) backwards;
+}
+
+.is-breaking .stone {
+  animation: blow-out 620ms cubic-bezier(0.1, 0.8, 0.3, 1) var(--hit) backwards;
+}
+
+.is-breaking .figure--dark {
+  animation: step-in 620ms var(--ease) var(--hit) backwards;
+}
+
+/* ---- keyframes ----------------------------------------------------------------------- */
+@keyframes throw {
   from {
-    opacity: 0;
-    transform: translate(var(--ix), var(--iy)) rotate(calc(var(--r) - 14deg)) scale(0.8);
+    transform: translate(-90cqw, -70cqh) rotate(-760deg) scale(2.6);
   }
 }
 
-@keyframes fragIn {
-  from {
-    opacity: 0;
-    transform: scale(0.6);
+/* "rotate", not "transform": two animations of the same property on one element cannot run on the
+   GPU, and the card would arrive late on a slow computer */
+@keyframes quiver {
+  0% {
+    rotate: 7deg;
+  }
+  20% {
+    rotate: -5deg;
+  }
+  40% {
+    rotate: 3.4deg;
+  }
+  60% {
+    rotate: -2deg;
+  }
+  80% {
+    rotate: 1deg;
   }
 }
 
-@keyframes qPulse {
+@keyframes impact {
   from {
-    transform: translate(-50%, -50%) rotate(-6deg) scale(1);
+    transform: scale(0.2) rotate(-20deg);
+  }
+  40% {
+    transform: scale(1.5);
   }
   to {
-    transform: translate(-50%, -50%) rotate(-3deg) scale(1.09);
+    transform: scale(0) rotate(30deg);
   }
 }
 
-/* ---- small screens: below the text, same composition, full width ---------- */
+@keyframes jolt {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: translate(-9px, 6px);
+  }
+  35% {
+    transform: translate(7px, -6px);
+  }
+  55% {
+    transform: translate(-4px, 4px);
+  }
+  78% {
+    transform: translate(2px, -2px);
+  }
+}
+
+/* until the hit the pieces are a little too big, which closes the cracks between them */
+@keyframes crack-open {
+  from {
+    transform: scale(var(--closed));
+  }
+}
+
+/* shards get smaller as they fly instead of fading: hard shapes to the end */
+@keyframes fly-off {
+  to {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--turn)) scale(0);
+  }
+}
+
+@keyframes blow-out {
+  from {
+    opacity: 0;
+    transform: translate(240px, 120px) rotate(-200deg) scale(0.3);
+  }
+}
+
+@keyframes step-in {
+  from {
+    transform: scale(1.22);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes glint {
+  0%,
+  91% {
+    opacity: 0;
+    transform: scale(0) rotate(-60deg);
+  }
+  95.5% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0) rotate(60deg);
+  }
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.95;
+  }
+}
+
+@keyframes burst {
+  from {
+    scale: 0.9;
+  }
+}
+
+/* ---- small screens: below the text, same composition, full width ---------------------- */
 @media (max-width: 900px) {
   .shards {
-    --ol: 1.5px;
-    --drop: 5px;
+    --height: min(120vw, max(75svh, 75vw));
+
     position: relative;
-    top: auto;
-    bottom: auto;
     left: auto;
-    right: auto;
     justify-self: stretch;
-    width: auto;
-    height: auto;
-    margin: 0 -20px; /* undo the section padding: full bleed */
-    aspect-ratio: 5 / 6;
+    height: var(--height);
+    /* above and below: room for the ragged edges; sides: undo the section padding (full bleed) */
+    margin: calc(var(--height) * 0.1 - 12px) -20px calc(var(--height) * 0.12);
+  }
+
+  .card-slot {
+    width: min(18cqw, 17cqh);
   }
 }
 
-/* ---- reduced motion: no flying in, no tilt, no scale; just a crossfade ---- */
+/* ---- reduced motion: no entrance (see `calm`), nothing moves; the two states crossfade --- */
 @media (prefers-reduced-motion: reduce) {
-  .frag,
-  .shard-slot,
-  .q {
-    animation: none;
-  }
-
   .shards {
-    animation: fadeOnly 240ms ease-out;
+    animation: appear 240ms ease-out;
   }
 
-  .shard-slot,
-  .shard-slot.is-open {
-    transform: rotate(var(--r));
-    transition: none;
+  .shards :is(.glint, .flash, .figure) {
+    animation: none !important;
   }
 
-  .mystery,
-  .reveal,
-  .shard-slot.is-open .mystery,
-  .shard-slot.is-open .reveal {
-    transform: none;
-    transition: opacity 180ms ease-out;
+  .splinter {
+    display: none;
   }
 
-  @keyframes fadeOnly {
-    from {
-      opacity: 0;
-    }
+  .piece {
+    transform: none !important;
+  }
+
+  .shards :is(.room--lit, .figure--dark, .outside) {
+    transition-duration: 180ms !important;
   }
 }
 </style>
