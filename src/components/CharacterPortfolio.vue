@@ -182,6 +182,11 @@ watch(
   }
 )
 
+watch(displayName, async () => {
+  await nextTick()
+  fitName()
+})
+
 // the projects section can appear or disappear while editing: watch the new set of sections
 watch(hasProjects, async () => {
   await nextTick()
@@ -264,6 +269,9 @@ defineExpose({ scrollToSection })
       </div>
 
       <div class="p5-panel hero-about">
+        <P5Button v-if="editing" size="sm" class="add-btn" @click="editorRef.edit('about')">
+          ✎ Edit profile
+        </P5Button>
         <p class="hero-headline">{{ character.about.headline }}</p>
         <template v-if="character.about.paragraphs?.length">
           <p v-for="(paragraph, pIdx) in character.about.paragraphs" :key="pIdx" class="hero-bio">

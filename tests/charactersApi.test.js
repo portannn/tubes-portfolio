@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { applyCharacterTheme, CHARACTER_THEMES, DEFAULT_CHARACTER_THEME } from '../src/data/characterThemes'
 import {
   ApiError,
   fetchCharacters,
@@ -29,6 +30,24 @@ describe('normalizeCharacter', () => {
   })
   it('falls back to the numeric id', () => {
     expect(normalizeCharacter({ id: '7', name: 'X' }).id).toBe('7')
+  })
+})
+
+describe('applyCharacterTheme', () => {
+  it('ignores API colors and applies the local palette for known characters', () => {
+    const themed = applyCharacterTheme({
+      id: 'seto',
+      name: 'Seto',
+      accentHex: '#000000',
+      theme: { accent: '#000000' },
+    })
+    expect(themed.accentHex).toBe(CHARACTER_THEMES.seto.accentHex)
+    expect(themed.theme).toEqual(CHARACTER_THEMES.seto.theme)
+  })
+
+  it('falls back to the default local palette for unknown characters', () => {
+    const themed = applyCharacterTheme({ id: 'guest', name: 'Guest', theme: { accent: '#123456' } })
+    expect(themed.theme).toEqual(DEFAULT_CHARACTER_THEME.theme)
   })
 })
 

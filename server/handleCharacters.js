@@ -81,6 +81,16 @@ const list = (shape) => (v) =>
 const skillGroup = list({ category: required, items: isTextList })
 
 const SECTIONS = {
+  fullName: required,
+  role: required,
+  about: (v) =>
+    isObject(v) &&
+    optional(isText)(v.headline) &&
+    optional(isTextList)(v.paragraphs) &&
+    optional(isText)(v.bio) &&
+    optional(isText)(v.location) &&
+    optional(isText)(v.status) &&
+    optional(isText)(v.focus),
   experience: list({
     title: required,
     organization: required,

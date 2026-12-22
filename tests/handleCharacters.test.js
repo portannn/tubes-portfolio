@@ -48,6 +48,17 @@ describe('/api/characters', () => {
     expect(result.fetchImpl).not.toHaveBeenCalled()
   })
 
+  it('saves profile info (fullName, role, about)', async () => {
+    const profile = {
+      fullName: 'Mohamad Dio Ridian',
+      role: 'System Analyst',
+      about: { headline: 'Hi', paragraphs: ['Line 1'], location: 'Jakarta', status: 'Open', focus: 'Web' },
+    }
+    const result = await save(profile)
+    expect(result.status).toBe(200)
+    expect(result.body).toMatchObject(profile)
+  })
+
   it('saves one section and leaves the rest of the record alone', async () => {
     const result = await save({ experience: [job] })
     expect(result.status).toBe(200)

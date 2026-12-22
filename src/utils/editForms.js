@@ -9,6 +9,19 @@ const detailsField = { key: 'details', label: 'Detail page sections', type: 'sec
 
 /** `name` is what an item is called in buttons and dialogs. */
 export const FORMS = {
+  about: {
+    noun: 'profile',
+    name: () => 'profile info',
+    fields: [
+      { key: 'fullName', label: 'Full name', type: 'text', required: true },
+      { key: 'role', label: 'Role', type: 'text', required: true },
+      { key: 'status', label: 'Status', type: 'text' },
+      { key: 'headline', label: 'Headline', type: 'text' },
+      { key: 'paragraphs', label: 'Bio (one paragraph per line)', type: 'list' },
+      { key: 'location', label: 'Location', type: 'text' },
+      { key: 'focus', label: 'Primary focus', type: 'text' },
+    ],
+  },
   experience: {
     noun: 'experience',
     name: (item) => item.title,

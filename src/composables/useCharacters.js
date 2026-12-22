@@ -1,4 +1,5 @@
 import { computed, readonly, ref, shallowRef } from 'vue'
+import { applyCharacterTheme } from '../data/characterThemes'
 import { currentScenario } from '../services/apiScenarios'
 import { ApiError, fetchCharacters } from '../services/charactersApi'
 
@@ -42,7 +43,7 @@ async function load() {
     })
     if (scenario?.simulateEmpty) list = []
     if (signal.aborted) return
-    characters.value = list
+    characters.value = list.map(applyCharacterTheme)
     source.value = 'api'
     status.value = list.length ? 'ready' : 'empty'
   } catch (cause) {
@@ -56,7 +57,7 @@ async function load() {
 async function useOfflineCopy() {
   controller?.abort()
   const { CHARACTERS } = await import('../data/characters')
-  characters.value = CHARACTERS.map((character, order) => ({ ...character, order }))
+  characters.value = CHARACTERS.map((character, order) => applyCharacterTheme({ ...character, order }))
   source.value = 'offline'
   error.value = null
   status.value = 'ready'
@@ -64,7 +65,8 @@ async function useOfflineCopy() {
 
 /** Puts a just-saved member in place of the old copy. */
 function replaceCharacter(updated) {
-  characters.value = characters.value.map((c) => (c.id === updated.id ? updated : c))
+  const themed = applyCharacterTheme(updated)
+  characters.value = characters.value.map((c) => (c.id === themed.id ? themed : c))
 }
 
 const byId = computed(() => new Map(characters.value.map((c) => [c.id, c])))
