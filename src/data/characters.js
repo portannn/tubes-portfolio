@@ -1002,37 +1002,35 @@ export const CHARACTERS = [
         link: 'https://github.com/XetoND/Car-Marketplace',
         details: [
           {
-            heading: 'Overview',
+            heading: 'Background & Objectives',
             paragraphs: [
-              'Car Dealer Marketplace is a full-stack automotive marketplace platform split into a Laravel 12 REST API backend (PHP 8.2, Laravel Sanctum, Laravel Reverb, MySQL/SQLite) and a Next.js 16 / React 19 / TypeScript frontend styled with Tailwind CSS.',
+              'Background: Independent used-car dealers and private sellers often manage vehicle listings across scattered spreadsheets and chat apps, making inventory tracking, standardized vehicle specifications, and purchase confirmation error-prone.',
+              'Objectives: Build a centralized full-stack automotive marketplace with standardized make/model data from NHTSA, transparent buyer-to-seller booking transactions, and an admin approval workflow to prevent double-booking.',
               'Repository: https://github.com/XetoND/Car-Marketplace',
             ],
           },
           {
-            heading: 'Authentication & API Security',
+            heading: 'Key Features',
             paragraphs: [
-              '• Public & Protected Endpoints: Exposes public browsing routes (/api/register, /api/login, /api/mobils, /api/mobils/{id}) while protecting management and transaction routes behind Laravel Sanctum Bearer token authentication (auth:sanctum).',
-              '• Authorization & Validation: Enforces server-side input validation and owner_id ownership checks on vehicle updates and deletions so sellers can only modify their own listings.',
+              '• Authentication & Ownership Security: Public browsing routes (/api/mobils) paired with Laravel Sanctum Bearer token protection (auth:sanctum) and server-side owner_id validation on listing updates and deletions.',
+              '• Vehicle Inventory Management (CRUD): Multi-parameter catalog filtering by search query, brand, year, and location, plus vehicle photo uploads (up to 5 MB) across /mobil, /jual, /edit, and /dashboard.',
+              '• Atomic Sales Transactions & Admin Panel: Database-transactional purchase creation with automatic 5% admin fee calculation, booked status locking, self-purchase prevention, and admin confirmation endpoints.',
+              '• NHTSA External API Integration: Fetches standardized vehicle brands and models from NHTSA vPIC API with local database caching (brand_cache and model_cache) for faster lookups.',
             ],
           },
           {
-            heading: 'Vehicle Inventory Management (CRUD)',
+            heading: 'Technology Stack',
             paragraphs: [
-              '• Dynamic Catalog & Filtering: MobilController supports multi-parameter filtering by search query, merk (brand), tahun (year), and lokasi (location) across available and booked listings.',
-              '• Listing Lifecycle & Media Storage: Handles vehicle image uploads (up to 5 MB via Laravel public disk storage) and full CRUD flows across frontend routes (/mobil, /jual, /edit, /dashboard).',
+              '• Backend: Laravel 12 (PHP 8.2), Laravel Sanctum, Laravel Reverb, MySQL / SQLite.',
+              '• Frontend: Next.js 16, React 19, TypeScript, Tailwind CSS.',
+              '• External Services & Testing: NHTSA vPIC REST API, Postman.',
             ],
           },
           {
-            heading: 'Sales Transactions & Admin Workflow',
+            heading: 'My Contribution',
             paragraphs: [
-              '• Atomic Purchase Processing: TransaksiController uses database transactions (DB::beginTransaction / commit / rollBack) to create sales orders with a 5% admin fee, update vehicle status to booked, and prevent self-purchase.',
-              '• Admin Confirmation & Stats: Provides protected admin endpoints (/api/admin/transaksi, /api/admin/transaksi/{id}/confirm, /api/admin/stats) to review and confirm pending transactions.',
-            ],
-          },
-          {
-            heading: 'NHTSA External API Integration',
-            paragraphs: [
-              '• Real-Time Vehicle Data & Caching: NhtsaController fetches vehicle makes and models from the external NHTSA vPIC API (/api/brands, /api/models/{brand}) and caches responses in local brand_cache and model_cache database tables for faster subsequent lookups.',
+              '• Architected the relational database schema, REST API controllers (MobilController, TransaksiController, NhtsaController), and Sanctum authentication middleware end-to-end.',
+              '• Built the responsive Next.js TypeScript frontend pages (catalog, vehicle detail, seller dashboard, booking checkout, and admin confirmation panel) and integrated API caching for NHTSA vehicle lookups.',
             ],
           },
         ],
@@ -1050,38 +1048,80 @@ export const CHARACTERS = [
         link: 'https://github.com/portannn/gymbro-personal',
         details: [
           {
-            heading: 'Overview',
+            heading: 'Background & Objectives',
             paragraphs: [
-              'GymBro is a cross-platform fitness and workout tracking application built with a Node.js (Express 5) and MySQL REST API backend (using mysql2, bcrypt, jsonwebtoken, multer, and Cloudinary) paired with a Flutter mobile client powered by Provider state management and secure token storage.',
+              'Background: Many beginner gym-goers struggle to follow structured workout routines, estimate calories burned accurately based on body weight, and keep a consistent log of weight progression in one mobile app.',
+              'Objectives: Deliver a cross-platform fitness tracker backed by a reliable REST API that personalizes onboarding goals, calculates MET-based calorie expenditure per session, and provides admins with a clean catalog management workflow.',
               'Repository: https://github.com/portannn/gymbro-personal',
             ],
           },
           {
-            heading: 'Authentication & Personalized Onboarding',
+            heading: 'Key Features',
             paragraphs: [
-              '• Secure JWT Auth: Supports user registration and login (/api/auth/register, /api/auth/login) with bcrypt password hashing and persistent token storage on Flutter via flutter_secure_storage.',
-              '• Onboarding & Profile Management: Guides new users through onboarding (GET/PUT /api/users/profile) to record gender, fitness goals, current body weight, and target weight.',
+              '• Secure JWT Auth & Onboarding: Registration and login with bcrypt password hashing, persistent Flutter token storage via flutter_secure_storage, and personalized onboarding for gender, fitness goals, current weight, and target weight.',
+              '• Workout Catalog & MET Calorie Engine: Structured exercise and workout program library with POST /api/calories/calculate computing burned calories via duration × (MET × 3.5 × weight_kg) / 200.',
+              '• History & Weight Progress Tracking: Paginated workout history logs (GET/POST /api/users/history) and weight progression tracking screens.',
+              '• Admin Suite & Cloudinary Media Pipeline: Role-based admin CRUD (requireAdmin) for users, workouts, exercises, and supplements, with multipart media uploads via Multer and Cloudinary.',
             ],
           },
           {
-            heading: 'Workout Catalog & MET-Based Calorie Engine',
+            heading: 'Technology Stack',
             paragraphs: [
-              '• Exercise & Workout Catalogue: Serves structured exercise libraries and workout programs (/api/exercises, /api/workouts, /api/workouts/:id/exercises) alongside post-workout summary screens.',
-              '• MET Calorie Calculation: Implements POST /api/calories/calculate guarded by verifyToken and validateCaloriePayload middleware, averaging exercise met_value records in a workout and combining them with the user weight using duration × (MET × 3.5 × weight_kg) / 200.',
+              '• Backend: Node.js, Express 5, MySQL (mysql2), bcrypt, jsonwebtoken, Multer, Cloudinary.',
+              '• Mobile Client: Flutter (Dart), Provider state management, flutter_secure_storage.',
             ],
           },
           {
-            heading: 'History & Weight Progress Tracking',
+            heading: 'My Contribution',
             paragraphs: [
-              '• Paginated Workout Logs: GET and POST /api/users/history record completed sessions and return user-scoped chronological history with server-side pagination.',
-              '• Weight Progression: Dedicated weight logging endpoints and Flutter tracking views allow users to monitor body weight trends against their target goals.',
+              '• Designed and implemented the Express 5 + MySQL REST API endpoints, JWT & role-based authorization middleware (verifyToken, requireAdmin), and the MET calorie calculation service.',
+              '• Built the Cloudinary multipart media upload pipeline with temporary file cleanup and integrated the Flutter mobile screens for authentication, workout logging, and weight progress tracking.',
+            ],
+          },
+        ],
+      },
+      {
+        id: '4-abadi-portfolio',
+        title: '4 Abadi — Interactive Team Portfolio',
+        category: 'Interactive Web Application',
+        groups: ['Web', 'UI/UX'],
+        period: '2026',
+        role: 'Frontend & UI/UX Developer',
+        description:
+          'Persona 5-inspired interactive team portfolio built with Vue 3, Vue Router, and Vite, featuring 3D parallax character cards, a Web Audio BGM player, live MockAPI CRUD editing, and responsive layouts.',
+        tech: ['Vue 3', 'Vue Router', 'Vite', 'Vitest', 'MockAPI', 'Vercel'],
+        link: 'https://4abadi.vercel.app/',
+        details: [
+          {
+            heading: 'Background & Objectives',
+            paragraphs: [
+              'Background: Static resume websites rarely capture a development team’s personality or let visitors explore multiple members’ projects, skills, and experiences cohesively in one place.',
+              'Objectives: Create a memorable, accessible, and responsive team portfolio web app where visitors can switch between team members, search and filter all team projects, inspect detailed project galleries, and update content live via a password-protected API proxy.',
+              'Live Site: https://4abadi.vercel.app/',
             ],
           },
           {
-            heading: 'Admin Management & Media Pipeline',
+            heading: 'Key Features',
             paragraphs: [
-              '• Role-Based Admin CRUD: Protects /api/admin routes with JWT verification and role checks (requireAdmin) for managing users, workout programs, workout-exercise mappings, exercises, and supplement products.',
-              '• Cloudinary Media Upload: Supports multipart exercise media uploads (/api/admin/exercises/:id/media) via Multer and Cloudinary with automatic temporary file cleanup.',
+              '• Interactive Welcome & 3D Character Select: Ransom-note typography, cracked shard wall layout, spring-physics 3D parallax character cards, and custom comic/elemental page transitions.',
+              '• Member Portfolio & Project Detail Pages: Per-character color themes, sticky navigation, project screenshot galleries (desktop & mobile frames), and prev/next detail navigation.',
+              '• All Projects Showcase: Real-time search, member filter, and category filter (Web, Mobile, UI/UX, Backend) with live result counts.',
+              '• BGM Player & Password-Protected CRUD: Continuous background music player with Web Audio fallback and a server-proxied edit mode (/api/characters) backed by MockAPI.',
+            ],
+          },
+          {
+            heading: 'Technology Stack',
+            paragraphs: [
+              '• Frontend: Vue 3 (Composition API), Vue Router 4, Vite 6, CSS Custom Properties.',
+              '• Backend Proxy & Deployment: Node.js serverless handler (/api/characters), MockAPI, Vercel.',
+              '• Testing: Vitest, Vue Test Utils, jsdom.',
+            ],
+          },
+          {
+            heading: 'My Contribution',
+            paragraphs: [
+              '• Built the Seto portfolio profile, custom silhouette & visual assets, responsive 3D card parallax interactions, and the Persona 5 BGM player component.',
+              '• Separated per-character color themes into local code (characterThemes.js), added live profile editing support in the portfolio editor, and verified responsive layouts and unit tests.',
             ],
           },
         ],

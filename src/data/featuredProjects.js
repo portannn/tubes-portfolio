@@ -26,6 +26,13 @@ export const PROJECT_VISUALS = {
     platform: 'mobile',
     screenshots: ['/projects/edura/1.jpg', '/projects/edura/2.png'],
   },
+  '4-abadi-portfolio': {
+    platform: 'web',
+    screenshots: [
+      '/projects/4-abadi-portfolio/01-select.png',
+      '/projects/4-abadi-portfolio/02-portfolio.png',
+    ],
+  },
 }
 
 /**

@@ -7,6 +7,7 @@ describe('editing an item without changing anything', () => {
   for (const character of CHARACTERS) {
     it(`keeps every field of ${character.id}`, () => {
       const cases = [
+        ['about', { ...character.about, fullName: character.fullName, role: character.role }],
         ...character.experience.map((item) => ['experience', item]),
         ...character.education.map((item) => ['education', item]),
         ...character.projects.map((item) => ['projects', item]),

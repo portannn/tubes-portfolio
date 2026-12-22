@@ -11,7 +11,7 @@ import EditorDialog from './EditorDialog.vue'
  * Everything about editing a portfolio that is not inside a section: the ? button, the password
  * prompt, the form and the delete confirmation. The portfolio calls add / edit / remove.
  *
- * A `section` is 'experience', 'education', 'projects', 'skills.hard', 'skills.soft' or 'contact'.
+ * A `section` is 'about', 'experience', 'education', 'projects', 'skills.hard', 'skills.soft' or 'contact'.
  */
 const props = defineProps({
   character: { type: Object, required: true },
@@ -94,11 +94,21 @@ const item = computed(() => {
   if (!target.value) return {}
   const { section, index } = target.value
   if (section === 'contact') return props.character.contact ?? {}
+  if (section === 'about') {
+    const about = props.character.about ?? {}
+    return {
+      ...about,
+      fullName: props.character.fullName ?? props.character.name ?? '',
+      role: props.character.role ?? '',
+      paragraphs: about.paragraphs?.length ? about.paragraphs : about.bio ? [about.bio] : [],
+    }
+  }
   return index < 0 ? blankItem(formKey(section)) : (readList(section)[index] ?? {})
 })
 const formTitle = computed(() => {
   if (!form.value) return ''
-  return `${target.value.index < 0 && target.value.section !== 'contact' ? 'Add' : 'Edit'} ${form.value.noun}`
+  const single = ['contact', 'about'].includes(target.value.section)
+  return `${target.value.index < 0 && !single ? 'Add' : 'Edit'} ${form.value.noun}`
 })
 
 function show(section, index, dialog) {
@@ -137,6 +147,10 @@ async function commit(changes, message) {
 function saveItem(value) {
   const { section, index } = target.value
   if (section === 'contact') return commit({ contact: value }, 'Saved')
+  if (section === 'about') {
+    const { fullName, role, ...about } = value
+    return commit({ fullName, role, about }, 'Saved')
+  }
 
   const list = [...readList(section)]
   if (index >= 0) list[index] = value

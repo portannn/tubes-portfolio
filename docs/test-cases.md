@@ -16,8 +16,8 @@ Out of scope for now: unit tests of whole screens (`CharacterPortfolio`, `Detail
 
 | Group | Cases | Pass | Fail | Not run |
 |---|---|---|---|---|
-| Unit tests | 82 | 82 | 0 | 0 |
-| Manual / browser tests (sections 4 and 4a) | 40 | 29 | 0 | 11 |
+| Unit tests | 135 | 135 | 0 | 0 |
+| Manual / browser tests (sections 4 and 4a) | 44 | 33 | 0 | 11 |
 
 Unit test environment: Node v24.15.0, Vitest 5.1.2, jsdom. Run it yourself:
 
@@ -185,6 +185,17 @@ Environment for the cases marked "Pass": Microsoft Edge (headless), viewport 136
 | MT-RSP-03 | Phone: footer | Scroll to the bottom at 390 px | Footer buttons wrap into rows, nothing is cut off | Pass |
 | MT-RSP-04 | Desktop widths | Check Home, All projects and a member page at 1920, 1366 and 1024 px | No overlap or cut-off text | Not run |
 | MT-RSP-05 | Real phone and Safari | Open the deployed site on a phone (Safari and Chrome) | Same as MT-RSP-01 to 03; audio volume may differ on iOS | Not run |
+
+### Seto portfolio and project detail pages (desktop & mobile)
+
+Run 2026-12-22 against `npm run dev` with live MockAPI data (`1366×768` desktop and `390×844` mobile).
+
+| ID | Case | Steps | Expected | Result |
+|---|---|---|---|---|
+| MT-SETO-01 | Portfolio desktop & 3 projects | Open `/members/seto` at `1366×768` and scroll through all sections | Profile (Seto Romie Dharmansyah), Experience, Education, all 3 projects (Car Dealer Marketplace, GymBro, 4 Abadi — Interactive Team Portfolio), Skills, Contact, and Footer render cleanly with no console errors or horizontal overflow | Pass |
+| MT-SETO-02 | Project detail completeness (desktop) | Open `/members/seto/projects/0`, `/1`, and `/2` at `1366×768` | Each project loads its Project Preview screenshot(s) without 404/broken images and displays all 4 detail sections (Background & Objectives, Key Features, Technology Stack, My Contribution) plus tech tags | Pass |
+| MT-SETO-03 | Portfolio responsive (mobile) | Open `/members/seto` at `390×844` and scroll from hero to footer | All sections remain readable, footer buttons wrap cleanly, and there is no sideways page scroll | Pass |
+| MT-SETO-04 | Project detail responsive (mobile) | Open `/members/seto/projects/2` at `390×844` | Project Preview images scale inside the viewport, all 4 detail sections are readable, and there is no sideways page scroll | Pass |
 
 ## 4a. Editing portfolios (CRUD)
 
