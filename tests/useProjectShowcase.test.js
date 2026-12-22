@@ -1,6 +1,9 @@
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { useCharacters } from '../src/composables/useCharacters'
 import { useFeaturedProjects } from '../src/composables/useFeaturedProjects'
+import { PROJECT_VISUALS } from '../src/data/featuredProjects'
 import { ALL_GROUPS, projectEntries, useProjectShowcase } from '../src/composables/useProjectShowcase'
 
 // the bundled copy of the roster stands in for the API answer
@@ -65,6 +68,21 @@ describe('useFeaturedProjects', () => {
 
   it('only shows featured ids that exist in the data', () => {
     for (const slide of featured.slides.value) expect(slide.project.id).toBeTruthy()
+  })
+
+  it('points every configured featured screenshot to an existing file in public/', () => {
+    const publicDir = resolve(__dirname, '../public')
+    for (const slide of featured.slides.value) {
+      expect(slide.screenshots).toHaveLength(2)
+      for (const shot of slide.screenshots) {
+        expect(existsSync(resolve(publicDir, shot.replace(/^\/+/, '')))).toBe(true)
+      }
+    }
+    for (const { screenshots } of Object.values(PROJECT_VISUALS)) {
+      for (const shot of screenshots) {
+        expect(existsSync(resolve(publicDir, shot.replace(/^\/+/, '')))).toBe(true)
+      }
+    }
   })
 
   it('wraps around at both ends', () => {

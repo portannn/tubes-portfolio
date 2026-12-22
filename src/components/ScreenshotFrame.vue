@@ -23,6 +23,24 @@ const failed = ref({})
 
 const src = computed(() => props.screenshots[current.value] ?? '')
 const showImage = computed(() => Boolean(src.value) && !failed.value[src.value])
+const canCycle = computed(() => !props.openLabel && props.screenshots.length > 1)
+
+function step(delta) {
+  const count = props.screenshots.length
+  if (count < 2) return
+  current.value = (((current.value + delta) % count) + count) % count
+}
+
+function onKeydown(event) {
+  if (!canCycle.value) return
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault()
+    step(-1)
+  } else if (event.key === 'ArrowRight') {
+    event.preventDefault()
+    step(1)
+  }
+}
 
 watch(
   () => props.screenshots,
@@ -34,7 +52,7 @@ watch(
 </script>
 
 <template>
-  <figure class="shot" :class="`shot--${platform}`">
+  <figure class="shot" :class="[`shot--${platform}`, { 'is-gallery': canCycle }]" @keydown="onKeydown">
     <div class="device">
       <div class="device-bar" aria-hidden="true">
         <template v-if="platform === 'web'"><i></i><i></i><i></i></template>
@@ -62,9 +80,25 @@ watch(
         :aria-label="openLabel"
         @click="emit('open')"
       ></button>
+      <button
+        v-else-if="canCycle && showImage"
+        type="button"
+        class="device-cycle"
+        :aria-label="`Next screenshot of ${title} (${current + 1} of ${screenshots.length})`"
+        @click="step(1)"
+      ></button>
     </div>
 
     <div v-if="screenshots.length > 1" class="shot-nav" role="group" :aria-label="`${title} screenshots`">
+      <button
+        v-if="canCycle"
+        type="button"
+        class="shot-step"
+        aria-label="Previous screenshot"
+        @click="step(-1)"
+      >
+        ◄
+      </button>
       <button
         v-for="(item, i) in screenshots"
         :key="item"
@@ -76,6 +110,15 @@ watch(
         @click="current = i"
       >
         {{ i + 1 }}
+      </button>
+      <button
+        v-if="canCycle"
+        type="button"
+        class="shot-step"
+        aria-label="Next screenshot"
+        @click="step(1)"
+      >
+        ►
       </button>
     </div>
   </figure>
@@ -104,13 +147,15 @@ watch(
 }
 
 /* covers the whole window / phone */
-.device-open {
+.device-open,
+.device-cycle {
   position: absolute;
   inset: 0;
   cursor: pointer;
 }
 
-.device-open:focus-visible {
+.device-open:focus-visible,
+.device-cycle:focus-visible {
   outline: 4px dashed var(--paper);
   outline-offset: -12px;
   box-shadow: inset 0 0 0 16px rgba(15, 15, 15, 0.65);
@@ -123,14 +168,14 @@ watch(
   }
 }
 
-/* 16:10 picture plus the title bar comes out about --shot-h tall */
+/* 1024:797 picture plus the title bar comes out about --shot-h tall */
 .shot--web .device {
   width: 100%;
-  max-width: calc(var(--shot-h, 440px) * 1.5);
+  max-width: calc((var(--shot-h, 440px) - 29px) * 1.285);
 }
 
 .shot--web .screen {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 1024 / 797;
 }
 
 .device-bar {
@@ -155,7 +200,7 @@ watch(
 /* phone: sized by height, so it stands as tall as the browser window next door */
 .shot--mobile .device {
   height: var(--shot-h, 440px);
-  aspect-ratio: 9 / 18.5;
+  aspect-ratio: 9 / 19.6;
   border-width: 6px;
   border-radius: 30px;
   overflow: hidden;
@@ -240,7 +285,8 @@ watch(
   gap: 10px;
 }
 
-.shot-dot {
+.shot-dot,
+.shot-step {
   min-width: 34px;
   min-height: 30px;
   font-family: var(--font-p5);
@@ -251,13 +297,28 @@ watch(
 }
 
 .shot-dot:hover,
-.shot-dot.is-current {
+.shot-dot.is-current,
+.shot-step:hover {
   background: var(--red);
 }
 
-.shot-dot:focus-visible {
+.shot-dot:focus-visible,
+.shot-step:focus-visible {
   outline: 3px dashed var(--paper);
   outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .shot-nav {
+    gap: 6px;
+  }
+
+  .shot-dot,
+  .shot-step {
+    min-width: 29px;
+    min-height: 28px;
+    font-size: 0.85rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

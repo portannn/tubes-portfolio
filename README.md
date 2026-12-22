@@ -34,6 +34,8 @@ Defined in `src/router/index.js`. `App.vue` wires each screen's props and events
 
 Hosting needs a single-page-app fallback (every path serves `index.html`) so links like `/members/dio` work on reload; `npm run dev` and `npm run preview` already do this.
 
+Full site map, user-flow diagrams, component hierarchy, and reusable component contracts are documented in [docs/user-flow-dan-struktur-komponen.md](docs/user-flow-dan-struktur-komponen.md).
+
 ## Team data API (mockapi.io)
 
 The roster (names, bios, experience, projects, contact, ...) is stored in a [mockapi.io](https://mockapi.io) resource. The browser only calls the site's own `/api/characters`; that server function (`api/characters.js`, logic in `server/handleCharacters.js`) talks to mockapi, so the mockapi address never reaches the browser.

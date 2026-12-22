@@ -147,7 +147,7 @@ onUnmounted(() => {
 <style scoped>
 .featured {
   /* height of a picture: as tall as the rest of the section leaves room for */
-  --shot-h: clamp(300px, calc(100vh - 290px), 640px);
+  --shot-h: clamp(280px, calc(100vh - 336px), 600px);
 
   position: relative;
   z-index: 10;
@@ -277,8 +277,8 @@ onUnmounted(() => {
 
 @media (max-width: 700px) {
   .featured {
-    --shot-h: clamp(380px, calc(100vh - 280px), 640px);
-    --shot-h: clamp(380px, calc(100svh - 280px), 640px);
+    --shot-h: clamp(334px, calc(100vh - 326px), 600px);
+    --shot-h: clamp(334px, calc(100svh - 326px), 600px);
     padding: 72px 6px 20px;
   }
 

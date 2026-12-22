@@ -2,6 +2,8 @@
 import P5Button from './ui/P5Button.vue'
 import { computed, onMounted, onUnmounted } from 'vue'
 import CertificatePreview from './CertificatePreview.vue'
+import ScreenshotFrame from './ScreenshotFrame.vue'
+import { getProjectVisuals } from '../data/featuredProjects'
 
 const props = defineProps({
   character: {
@@ -85,6 +87,10 @@ const tags = computed(() => {
   if (props.kind === 'project') return item.value.tech || []
   return []
 })
+
+const projectVisuals = computed(() =>
+  props.kind === 'project' ? getProjectVisuals(item.value) : null
+)
 
 const hasPrev = computed(() => props.index > 0)
 const hasNext = computed(() => props.index < itemsList.value.length - 1)
@@ -196,6 +202,31 @@ onUnmounted(() => {
         </div>
       </div>
     </header>
+
+    <!-- Project screenshot showcase (shown whenever the project has images) -->
+    <section
+      v-if="projectVisuals"
+      class="p5-panel detail-visuals"
+      aria-labelledby="detail-visuals-heading"
+    >
+      <div class="visuals-head">
+        <div class="p5-heading visuals-heading">
+          <h2 id="detail-visuals-heading" class="p5-heading__title sec-heading">
+            Project Preview
+          </h2>
+        </div>
+        <span class="p5-tag p5-tag--red">
+          {{ projectVisuals.screenshots.length }}
+          {{ projectVisuals.screenshots.length === 1 ? 'Screen' : 'Screens' }}
+        </span>
+      </div>
+
+      <ScreenshotFrame
+        :title="itemTitle"
+        :platform="projectVisuals.platform"
+        :screenshots="projectVisuals.screenshots"
+      />
+    </section>
 
     <!-- Quick jump pills when multiple sections exist -->
     <nav
@@ -342,6 +373,26 @@ onUnmounted(() => {
   flex-wrap: wrap;
   gap: 9px;
   margin-top: 22px;
+}
+
+.detail-visuals {
+  --shot-h: clamp(300px, 56vh, 520px);
+  padding: 28px 28px 30px;
+  margin-bottom: 32px;
+  animation: detailReveal 520ms var(--ease) 140ms backwards;
+}
+
+.visuals-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.visuals-heading {
+  margin: 0;
 }
 
 .certificate-hero-layout {
@@ -511,6 +562,7 @@ onUnmounted(() => {
   }
 
   .detail-hero,
+  .detail-visuals,
   .detail-section-card {
     padding: 26px 20px;
   }
@@ -525,6 +577,7 @@ onUnmounted(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .detail-hero,
+  .detail-visuals,
   .detail-section-card {
     animation: none;
   }
